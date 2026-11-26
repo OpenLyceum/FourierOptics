@@ -115,15 +115,17 @@ export class MaskEditorNode extends Node {
     const set = (property: NumberProperty, value: number) => {
       property.value = clamp(value, property.range.min, property.range.max);
     };
+    const frame = new Bounds2(0, 0, drawSize, drawSize);
+    const place = (node: OpticsDragHandle, position: Vector2) => {
+      node.translation = this.binTransform.modelToViewPosition(position);
+      node.pdomVisible = frame.containsPoint(node.translation);
+    };
     const handle = (name: typeof a11y.radiusStringProperty, move: (point: Vector2) => void) => {
       const node = new OpticsDragHandle(name, a11y.dragHelpStringProperty, () => this.binTransform, move);
       this.addChild(node);
       return node;
     };
-    const outer = handle(a11y.radiusStringProperty, (point) => {
-      const minimum = edit.getMask().kind === "bandPass" ? edit.innerRadiusProperty.value + 1 : 0;
-      set(edit.radiusProperty, Math.max(minimum, point.x));
-    });
+    const outer = handle(a11y.radiusStringProperty, (point) => set(edit.radiusProperty, point.x));
     const inner = handle(a11y.innerRadiusStringProperty, (point) => {
       set(edit.innerRadiusProperty, Math.min(edit.radiusProperty.value - 1, -point.x));
     });
@@ -150,15 +152,14 @@ export class MaskEditorNode extends Node {
       angle.visible = spec.kind === "slit";
       brush.visible = spec.kind === "painted";
       if (spec.kind === "lowPass" || spec.kind === "highPass" || spec.kind === "bandPass") {
-        outer.translation = this.binTransform.modelToViewPosition(
-          new Vector2(spec.kind === "bandPass" ? spec.outer : spec.radius, 0),
-        );
+        place(outer, new Vector2(spec.kind === "bandPass" ? spec.outer : spec.radius, 0));
         if (spec.kind === "bandPass") {
-          inner.translation = this.binTransform.modelToViewPosition(new Vector2(-spec.inner, 0));
+          place(inner, new Vector2(-spec.inner, 0));
         }
       } else if (spec.kind === "slit") {
-        width.translation = this.binTransform.modelToViewPosition(Vector2.createPolar(spec.width / 2, spec.angle));
-        angle.translation = this.binTransform.modelToViewPosition(
+        place(width, Vector2.createPolar(spec.width / 2, spec.angle));
+        place(
+          angle,
           Vector2.createPolar(this.binTransform.viewToModelDeltaX(I.angleHandleRadius), spec.angle + Math.PI / 2),
         );
       }
@@ -282,11 +283,12 @@ class MaskShade extends CanvasNode {
     for (let y = first; y < first + this.cropSize; y++) {
       for (let x = first; x < first + this.cropSize; x++) {
         const i = 2 * (y * this.size + x);
-        const color = data[i + 1] ? shifted : data[i] === 0 ? blocked : undefined;
-        pixels[pixel] = color?.red ?? 0;
-        pixels[pixel + 1] = color?.green ?? 0;
-        pixels[pixel + 2] = color?.blue ?? 0;
-        pixels[pixel + 3] = color ? I.maskShadeAlpha : 0;
+        const phaseShifted = Boolean(data[i + 1]);
+        const color = phaseShifted ? shifted : blocked;
+        pixels[pixel] = color.red;
+        pixels[pixel + 1] = color.green;
+        pixels[pixel + 2] = color.blue;
+        pixels[pixel + 3] = I.maskShadeAlpha * (phaseShifted ? 1 : 1 - (data[i] ?? 1));
         pixel += 4;
       }
     }

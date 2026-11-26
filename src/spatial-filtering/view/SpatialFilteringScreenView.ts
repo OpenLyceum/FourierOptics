@@ -1,5 +1,5 @@
 import { DerivedProperty, Multilink, PatternStringProperty } from "scenerystack/axon";
-import { toFixed } from "scenerystack/dot";
+import { Range, toFixed } from "scenerystack/dot";
 import { HBox, LinearGradient, Node, Rectangle, RichText, VBox } from "scenerystack/scenery";
 import { PhetFont, ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
@@ -87,11 +87,28 @@ export class SpatialFilteringScreenView extends ScreenView {
         numberControl(strings.brushRadiusStringProperty, model.brushRadiusProperty),
       ],
     });
+    const innerRadiusLimits = model.innerRadiusProperty.range;
+    const innerRadiusRangeProperty = new DerivedProperty(
+      [model.filterProperty, model.radiusProperty],
+      (kind, radius) =>
+        kind === "bandPass"
+          ? new Range(innerRadiusLimits.min, innerRadiusLimits.constrainValue(radius - 1))
+          : innerRadiusLimits,
+    );
+    const outerRadius = numberControl(strings.outerRadiusStringProperty, model.radiusProperty, 0.1);
+    const innerRadius = numberControl(
+      strings.innerRadiusStringProperty,
+      model.innerRadiusProperty,
+      0.1,
+      common.sliderHelpStringProperty,
+      innerRadiusRangeProperty,
+    );
+    const slitWidth = numberControl(strings.slitWidthStringProperty, model.slitWidthProperty, 0.1);
+    const slitAngle = numberControl(strings.slitAngleStringProperty, model.slitAngleProperty);
     const tools = new HBox({
       spacing: L.gap * 2,
       align: "top",
-      excludeInvisibleChildrenFromBounds: false,
-      children: [display, brush],
+      children: [display, outerRadius, innerRadius, slitWidth, slitAngle, brush],
     });
     const controls = new FourierOpticsPanel(
       new VBox({
@@ -173,10 +190,13 @@ export class SpatialFilteringScreenView extends ScreenView {
     const displayLink = Multilink.lazyMultilinkAny([model.logProperty, model.phaseProperty, model.zoomProperty], () =>
       model.inputsChangedEmitter.emit(),
     );
-    const showBrush = (kind: typeof model.filterProperty.value) => {
+    const updateFilterControls = (kind: typeof model.filterProperty.value) => {
+      outerRadius.visible = kind === "lowPass" || kind === "highPass" || kind === "bandPass";
+      innerRadius.visible = kind === "bandPass";
+      slitWidth.visible = slitAngle.visible = kind === "verticalSlit" || kind === "horizontalSlit";
       brush.visible = kind === "painted";
     };
-    model.filterProperty.link(showBrush);
+    model.filterProperty.link(updateFilterControls);
     const updateLegend = (kind: typeof model.objectProperty.value) => {
       phaseLegend.visible = kind === "phaseCells";
     };
@@ -212,7 +232,7 @@ export class SpatialFilteringScreenView extends ScreenView {
     );
     content.disposeEmitter.addListener(() => {
       this.scheduler.dispose();
-      model.filterProperty.unlink(showBrush);
+      model.filterProperty.unlink(updateFilterControls);
       displayLink.dispose();
       model.objectProperty.unlink(updateLegend);
       phaseScaleProperty.dispose();
@@ -221,6 +241,7 @@ export class SpatialFilteringScreenView extends ScreenView {
       powerProperty.dispose();
       captionProperty.dispose();
     });
+    innerRadius.disposeEmitter.addListener(() => innerRadiusRangeProperty.dispose());
   }
 
   public override step(_dt: number): void {

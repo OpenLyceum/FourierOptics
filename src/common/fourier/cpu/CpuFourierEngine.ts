@@ -101,6 +101,10 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
     const centre = size / 2;
     const at = (x: number, y: number) =>
       x >= 0 && x < size && y >= 0 && y < size ? Math.max(0, intensity[y * size + x]!) : 0;
+    if (scale < 1) {
+      this.minifyCamera(at, output, scale);
+      return;
+    }
     for (let y = 0; y < size; y++) {
       const sourceY = (y - centre) / scale + centre;
       const row = Math.floor(sourceY);
@@ -112,6 +116,39 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
         const top = (1 - dx) * at(column, row) + dx * at(column + 1, row);
         const bottom = (1 - dx) * at(column, row + 1) + dx * at(column + 1, row + 1);
         output.set(x, y, Math.sqrt((1 - dy) * top + dy * bottom));
+      }
+    }
+  }
+
+  private minifyCamera(at: (x: number, y: number) => number, output: ComplexField, scale: number): void {
+    const { size } = output;
+    const centre = size / 2;
+    const halfFootprint = 0.5 / scale;
+    const start = (edge: number) => Math.max(0, Math.floor(edge + 0.5));
+    const end = (edge: number) => Math.min(size, Math.ceil(edge + 0.5));
+    // Integrate the intensity of each source sample over its overlap with the camera pixel.
+    for (let y = 0; y < size; y++) {
+      const sourceY = (y - centre) / scale + centre;
+      const top = sourceY - halfFootprint;
+      const bottom = sourceY + halfFootprint;
+      const firstRow = start(top);
+      const rowEnd = end(bottom);
+      for (let x = 0; x < size; x++) {
+        const sourceX = (x - centre) / scale + centre;
+        const left = sourceX - halfFootprint;
+        const right = sourceX + halfFootprint;
+        const firstCol = start(left);
+        const colEnd = end(right);
+        let total = 0;
+        for (let row = firstRow; row < rowEnd; row++) {
+          const height = Math.min(bottom, row + 0.5) - Math.max(top, row - 0.5);
+          for (let col = firstCol; col < colEnd; col++) {
+            const width = Math.min(right, col + 0.5) - Math.max(left, col - 0.5);
+            total += at(col, row) * width * height;
+          }
+        }
+        // Divide by the full footprint, including the dark area outside the source grid.
+        output.set(x, y, Math.sqrt(total) * scale);
       }
     }
   }

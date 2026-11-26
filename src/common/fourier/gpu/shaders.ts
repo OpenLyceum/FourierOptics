@@ -57,6 +57,22 @@ fn cameraSample(point: vec2i) -> f32 {
   if (p.flags == 1u) { return max(0.0, source[i].x); }
   return intensity(source[i]);
 }
+fn minifiedCameraSample(position: vec2f) -> f32 {
+  let halfFootprint = 0.5 / p.a;
+  let low = position - halfFootprint;
+  let high = position + halfFootprint;
+  let start = max(vec2i(0), vec2i(floor(low + 0.5)));
+  let end = min(vec2i(i32(p.n)), vec2i(ceil(high + 0.5)));
+  var total = 0.0;
+  for (var row = start.y; row < end.y; row++) {
+    let height = min(high.y, f32(row) + 0.5) - max(low.y, f32(row) - 0.5);
+    for (var col = start.x; col < end.x; col++) {
+      let width = min(high.x, f32(col) + 0.5) - max(low.x, f32(col) - 0.5);
+      total += cameraSample(vec2i(col, row)) * width * height;
+    }
+  }
+  return total * p.a * p.a;
+}
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) id: vec3u) {
   let x = id.x;
@@ -83,14 +99,20 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       if (lengthDonor > 0.0) { phase = donor / lengthDonor; }
       value = length(source[i]) * phase;
     }
-    case 6u: { // Camera, with intensity interpolation at fixed object-side pitch.
+    case 6u: { // Camera at fixed pitch. Average the pixel footprint when minifying.
       let c = f32(p.n / 2u);
       let position = (vec2f(f32(x), f32(y)) - c) / p.a + c;
-      let cell = vec2i(floor(position));
-      let weight = fract(position);
-      let top = mix(cameraSample(cell), cameraSample(cell + vec2i(1, 0)), weight.x);
-      let bottom = mix(cameraSample(cell + vec2i(0, 1)), cameraSample(cell + vec2i(1, 1)), weight.x);
-      value = vec2f(sqrt(mix(top, bottom, weight.y)), 0.0);
+      var level = 0.0;
+      if (p.a < 1.0) {
+        level = minifiedCameraSample(position);
+      } else {
+        let cell = vec2i(floor(position));
+        let weight = fract(position);
+        let top = mix(cameraSample(cell), cameraSample(cell + vec2i(1, 0)), weight.x);
+        let bottom = mix(cameraSample(cell + vec2i(0, 1)), cameraSample(cell + vec2i(1, 1)), weight.x);
+        level = mix(top, bottom, weight.y);
+      }
+      value = vec2f(sqrt(level), 0.0);
     }
     case 7u: { // Normalize at zero lag and extract the centred N x N OTF.
       let padded = 2u * p.n;

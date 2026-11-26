@@ -31,7 +31,7 @@
     "spatialFiltering": {
       "screenSummary": {
         "playArea": "De gauche à droite se trouvent l’objet, le plan de Fourier avec un masque et l’image reconstruite à l’endroit.",
-        "controlArea": "Choisissez un objet, un filtre ou un préréglage. Déplacez les poignées du masque ou peignez et effacez des cases du plan de Fourier.",
+        "controlArea": "Choisissez un objet, un filtre ou un préréglage. Réglez le masque avec les curseurs ou les poignées, ou peignez et effacez des cases du plan de Fourier.",
         "interactionHint": "Comparez les préréglages Contraste de phase et Fond noir avec les mêmes cellules transparentes. En contraste de phase, les cellules apparaissent plus claires ou plus sombres que leur milieu. En fond noir, elles apparaissent lumineuses sur un fond sombre."
       },
       "currentDetails": "Objet {{object}}. Filtre {{filter}}. Puissance transmise : {{power}} pour cent. {{effect}} {{cutoff}}",
@@ -209,7 +209,7 @@
     "horizontalSlit": "Une fente horizontale transmet les ordres qui forment les lignes verticales.",
     "dcBlock": "Le blocage de la seule case centrale supprime le champ moyen et produit une image sur fond noir.",
     "phaseDot": "Un déphasage de +π/2 appliqué à la seule case centrale convertit les variations de phase en contraste d’intensité.",
-    "painted": "Les cases peintes sont bloquées. Les effacer rétablit leur transmission."
+    "painted": "La peinture bloque la lumière. L’effacer permet à la lumière de passer à nouveau."
   },
   "filtering": {
     "fourierPlane": "Plan de Fourier",
@@ -220,6 +220,10 @@
     "log": "Spectre logarithmique",
     "erase": "Effacer (laisser passer la lumière)",
     "brushRadius": "Rayon du pinceau (cases)",
+    "outerRadius": "Rayon extérieur (cases)",
+    "innerRadius": "Rayon intérieur (cases)",
+    "slitWidth": "Largeur de la fente (cases)",
+    "slitAngle": "Rotation de la fente (°)",
     "power": "Puissance transmise · {{power}} %",
     "phaseScale": "−{{limit}}     0     +{{limit}}"
   },
