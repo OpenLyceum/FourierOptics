@@ -6,8 +6,7 @@ export const FILTER_OBJECTS = ["letterF", "grating", "mesh", "letterMesh", "phas
 export type FilterObject = (typeof FILTER_OBJECTS)[number];
 
 /** Draw non-overlapping transparent ellipses over a unit background. */
-function rasterizePhaseCells(field: ComplexField): void {
-  const scale = field.size / OPTICAL_PARAMETERS.gridSize.default;
+function rasterizePhaseCells(field: ComplexField, scale: number): void {
   const centre = Math.floor(field.size / 2);
   field.fill(1);
   for (const cell of F.phaseCells) {
@@ -27,13 +26,30 @@ function rasterizePhaseCells(field: ComplexField): void {
   }
 }
 
-export function rasterizeImagingObject(kind: FilterObject, field: ComplexField, scratch: ComplexField): void {
+/**
+ * Object lengths are multiplied by `scale`. The default, N/256, keeps the same field of
+ * view on every grid, so each object feature stays at the same Fourier bin and
+ * bin-sized masks act identically at any resolution. Pass 1 to keep a fixed sample
+ * pitch, as the 4f screen does.
+ */
+export function rasterizeImagingObject(
+  kind: FilterObject,
+  field: ComplexField,
+  scratch: ComplexField,
+  scale = field.size / OPTICAL_PARAMETERS.gridSize.default,
+): void {
+  const letter = {
+    width: F.letter.width * scale,
+    height: F.letter.height * scale,
+    thickness: F.letter.thickness * scale,
+  };
+  const gratingPeriod = F.gratingPeriod * scale;
   switch (kind) {
     case "letterF":
-      rasterizeAperture({ kind, ...F.letter }, field);
+      rasterizeAperture({ kind, ...letter }, field);
       break;
     case "phaseCells":
-      rasterizePhaseCells(field);
+      rasterizePhaseCells(field, scale);
       break;
     case "sinusoids":
       rasterizeAperture(
@@ -42,6 +58,7 @@ export function rasterizeImagingObject(kind: FilterObject, field: ComplexField, 
           bias: GRATING_PARAMETERS.bias,
           gratings: GRATING_PARAMETERS.defaults.map((grating) => ({
             ...grating,
+            period: grating.period * scale,
             angle: (grating.angle * Math.PI) / 180,
             phase: 0,
           })),
@@ -52,13 +69,13 @@ export function rasterizeImagingObject(kind: FilterObject, field: ComplexField, 
     case "grating":
     case "mesh":
     case "letterMesh":
-      rasterizeAperture({ kind: "grating", period: F.gratingPeriod, angle: 0 }, field);
+      rasterizeAperture({ kind: "grating", period: gratingPeriod, angle: 0 }, field);
       if (kind !== "grating") {
-        rasterizeAperture({ kind: "grating", period: F.gratingPeriod, angle: Math.PI / 2 }, scratch);
+        rasterizeAperture({ kind: "grating", period: gratingPeriod, angle: Math.PI / 2 }, scratch);
         field.multiplyByMask(scratch.data);
       }
       if (kind === "letterMesh") {
-        rasterizeAperture({ kind: "letterF", ...F.letter }, scratch);
+        rasterizeAperture({ kind: "letterF", ...letter }, scratch);
         field.multiplyByMask(scratch.data);
       }
       break;
