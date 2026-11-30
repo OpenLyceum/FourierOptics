@@ -60,7 +60,7 @@ export class FrequencyHandleNode extends Node {
     target.addInputListener(dragListener);
 
     const tracking = Multilink.multilink(
-      [grating.periodProperty, grating.angleProperty, grating.enabledProperty, model.barsProperty],
+      [grating.periodProperty, grating.angleProperty, grating.enabledProperty, model.barsProperty, model.sizeProperty],
       (_period, _angle, enabled, bars) => {
         const frequency = model.getFrequency(grating);
         target.translation = transform.modelToViewPosition(frequency);

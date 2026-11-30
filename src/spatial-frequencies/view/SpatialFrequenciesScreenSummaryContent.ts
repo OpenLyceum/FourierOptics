@@ -8,6 +8,7 @@ import { GRATING_PARAMETERS, OPTICS_LAYOUT as L } from "../../FourierOpticsConst
 import { StringManager } from "../../i18n/StringManager.js";
 import type { SpatialFrequenciesModel } from "../model/SpatialFrequenciesModel.js";
 
+const RADIANS_PER_DEGREE = Math.PI / 180;
 const manager = StringManager.getInstance();
 const strings = manager.getSpatialStrings();
 const a11y = manager.getSpatialFrequenciesA11yStrings();
@@ -17,15 +18,18 @@ export function createGratingReadout(
   grating: SpatialFrequenciesModel["gratings"][number],
   nameProperty: TReadOnlyProperty<string>,
 ) {
-  return new DerivedProperty(
-    [nameProperty, strings.readoutStringProperty, grating.periodProperty, grating.angleProperty],
-    (name, pattern, period, angle) =>
-      StringUtils.fillIn(pattern, {
-        name,
+  // Reports the grating on the grid, which is rounded to whole cycles across the field.
+  return DerivedProperty.deriveAny(
+    [nameProperty, strings.readoutStringProperty, grating.periodProperty, grating.angleProperty, model.sizeProperty],
+    () => {
+      const { period, angle } = model.getEffectiveSpec(grating);
+      return StringUtils.fillIn(strings.readoutStringProperty.value, {
+        name: nameProperty.value,
         period: toFixed(period, 2),
-        frequency: toFixed(model.getFrequency(grating).magnitude, 3),
-        angle: toFixed(angle, 1),
-      }),
+        frequency: toFixed(1 / period, 3),
+        angle: toFixed(angle / RADIANS_PER_DEGREE, 1),
+      });
+    },
   );
 }
 

@@ -4,7 +4,7 @@ import { Shape } from "scenerystack/kite";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { HBox, Node, Path, Rectangle, VBox } from "scenerystack/scenery";
-import { ResetAllButton } from "scenerystack/scenery-phet";
+import { PhetFont, ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../../common/FourierOpticsButtonOptions.js";
 import { FourierOpticsPanel } from "../../common/FourierOpticsPanel.js";
@@ -123,7 +123,12 @@ export class SpatialFrequenciesScreenView extends ScreenView {
     });
 
     const rows = readouts.map((readoutProperty) => label(readoutProperty, { maxWidth: fieldSize * 2 }));
-    const readoutList = new VBox({ align: "left", spacing: L.smallGap, children: rows });
+    const gridNote = label(strings.gridNoteStringProperty, {
+      font: new PhetFont(L.smallFontSize),
+      maxWidth: fieldSize * 2,
+      tagName: "p",
+    });
+    const readoutList = new VBox({ align: "left", spacing: L.smallGap, children: [...rows, gridNote] });
     const harmonics = createHarmonicsChart(model);
     const playArea = new VBox({
       align: "left",

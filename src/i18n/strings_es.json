@@ -123,6 +123,7 @@
     "contrast": "Contraste",
     "phase": "Fase (°)",
     "readout": "{{name}} · {{period}} muestras ↔ {{frequency}} ciclos/muestra · {{angle}}°",
+    "gridNote": "Cada red se redondea a un número entero de ciclos en la malla, por lo que ocupa exactamente un par de celdas de frecuencia.",
     "harmonics": "Espectro de onda cuadrada · amplitudes armónicas relativas",
     "harmonicOrder": "Orden armónico"
   },
