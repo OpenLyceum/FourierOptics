@@ -83,14 +83,34 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       if (lengthDonor > 0.0) { phase = donor / lengthDonor; }
       value = length(source[i]) * phase;
     }
-    case 6u: { // Camera, with intensity interpolation at fixed object-side pitch.
+    case 6u: { // Camera at fixed object-side pitch.
       let c = f32(p.n / 2u);
-      let position = (vec2f(f32(x), f32(y)) - c) / p.a + c;
-      let cell = vec2i(floor(position));
-      let weight = fract(position);
-      let top = mix(cameraSample(cell), cameraSample(cell + vec2i(1, 0)), weight.x);
-      let bottom = mix(cameraSample(cell + vec2i(0, 1)), cameraSample(cell + vec2i(1, 1)), weight.x);
-      value = vec2f(sqrt(mix(top, bottom, weight.y)), 0.0);
+      let pixel = vec2f(f32(x), f32(y));
+      if (p.a < 1.0) {
+        // A minifying pixel averages intensity over the image cells it covers.
+        let low = (pixel - 0.5 - c) / p.a + c;
+        let high = (pixel + 0.5 - c) / p.a + c;
+        let first = vec2i(floor(low + 0.5));
+        let last = vec2i(floor(high + 0.5));
+        var sum = 0.0;
+        for (var row = first.y; row <= last.y; row++) {
+          let wy = max(0.0, min(high.y, f32(row) + 0.5) - max(low.y, f32(row) - 0.5));
+          for (var column = first.x; column <= last.x; column++) {
+            let wx = max(0.0, min(high.x, f32(column) + 0.5) - max(low.x, f32(column) - 0.5));
+            sum += wx * wy * cameraSample(vec2i(column, row));
+          }
+        }
+        let area = (high - low).x * (high - low).y;
+        value = vec2f(sqrt(sum / area), 0.0);
+      } else {
+        // A magnifying pixel interpolates intensity between image samples.
+        let position = (pixel - c) / p.a + c;
+        let cell = vec2i(floor(position));
+        let weight = fract(position);
+        let top = mix(cameraSample(cell), cameraSample(cell + vec2i(1, 0)), weight.x);
+        let bottom = mix(cameraSample(cell + vec2i(0, 1)), cameraSample(cell + vec2i(1, 1)), weight.x);
+        value = vec2f(sqrt(mix(top, bottom, weight.y)), 0.0);
+      }
     }
     case 7u: { // Normalize at zero lag and extract the centred N x N OTF.
       let padded = 2u * p.n;

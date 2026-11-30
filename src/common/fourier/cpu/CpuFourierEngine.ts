@@ -101,6 +101,10 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
     const centre = size / 2;
     const at = (x: number, y: number) =>
       x >= 0 && x < size && y >= 0 && y < size ? Math.max(0, intensity[y * size + x]!) : 0;
+    if (scale < 1) {
+      this.integrateCamera(at, output, scale);
+      return;
+    }
     for (let y = 0; y < size; y++) {
       const sourceY = (y - centre) / scale + centre;
       const row = Math.floor(sourceY);
@@ -112,6 +116,36 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
         const top = (1 - dx) * at(column, row) + dx * at(column + 1, row);
         const bottom = (1 - dx) * at(column, row + 1) + dx * at(column + 1, row + 1);
         output.set(x, y, Math.sqrt((1 - dy) * top + dy * bottom));
+      }
+    }
+  }
+
+  /**
+   * A minifying camera pixel spans more than one image sample, so it averages the
+   * image intensity over its footprint. Each sample is a uniform square cell.
+   */
+  private integrateCamera(at: (x: number, y: number) => number, output: ComplexField, scale: number): void {
+    const { size } = output;
+    const footprints = Array.from({ length: size }, (_, pixel) => cameraFootprint(pixel, size, scale));
+    const rows = new Float64Array(size * size);
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        let sum = 0;
+        for (const [column, weight] of footprints[x]!) {
+          sum += weight * at(column, y);
+        }
+        rows[y * size + x] = sum;
+      }
+    }
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        let sum = 0;
+        for (const [row, weight] of footprints[y]!) {
+          if (row >= 0 && row < size) {
+            sum += weight * rows[row * size + x]!;
+          }
+        }
+        output.set(x, y, Math.sqrt(sum));
       }
     }
   }
@@ -226,4 +260,22 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
       throw new RangeError("Transmission must match the complex field size.");
     }
   }
+}
+
+/**
+ * Image samples covered by one camera pixel along an axis, with weights equal to
+ * the overlap of the pixel footprint [p - 1/2, p + 1/2] / scale and each sample cell.
+ */
+function cameraFootprint(pixel: number, size: number, scale: number): [index: number, weight: number][] {
+  const centre = size / 2;
+  const low = (pixel - 0.5 - centre) / scale + centre;
+  const high = (pixel + 0.5 - centre) / scale + centre;
+  const weights: [number, number][] = [];
+  for (let index = Math.floor(low + 0.5); index <= Math.floor(high + 0.5); index++) {
+    const overlap = Math.min(high, index + 0.5) - Math.max(low, index - 0.5);
+    if (overlap > 0) {
+      weights.push([index, overlap / (high - low)]);
+    }
+  }
+  return weights;
 }

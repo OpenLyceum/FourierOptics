@@ -56,6 +56,42 @@ describe("FourFOpticalSystemModel", () => {
     expect(modulation(finest, y)).toBeGreaterThan(0.3);
   });
 
+  it("averages each minifying camera pixel over its footprint instead of aliasing unresolved bars", () => {
+    model.f1Property.value = 250;
+    model.f2Property.value = 25;
+    model.irisProperty.value = 10;
+    model.recompute();
+    const size = model.size;
+    const centre = size / 2;
+    const scale = Math.abs(model.magnificationProperty.value);
+    const footprint = Math.round(1 / scale);
+    const half = footprint / 2;
+    const image = model.image.intensity();
+    // Each 10-sample footprint is centred on a sample, so its edge samples are half covered.
+    const weight = (offset: number) => (Math.abs(offset) === half ? 0.5 : 1) / footprint;
+    // The inverted finest bars (8-sample period) cover this camera row.
+    const row = centre - footprint;
+    const camera: number[] = [];
+    const reference: number[] = [];
+    for (let x = centre - 12; x <= centre + 12; x++) {
+      camera.push(model.camera.get(x, row)[0] ** 2);
+      let sum = 0;
+      for (let dy = -half; dy <= half; dy++) {
+        for (let dx = -half; dx <= half; dx++) {
+          const sampleY = centre + (row - centre) * footprint + dy;
+          const sampleX = centre + (x - centre) * footprint + dx;
+          sum += weight(dx) * weight(dy) * (image[sampleY * size + sampleX] ?? 0);
+        }
+      }
+      reference.push(sum);
+    }
+    for (let i = 0; i < camera.length; i++) {
+      expect(camera[i]).toBeCloseTo(reference[i] ?? 0, 4);
+    }
+    const contrast = (Math.max(...camera) - Math.min(...camera)) / (Math.max(...camera) + Math.min(...camera));
+    expect(contrast).toBeLessThan(0.3);
+  });
+
   it("doubles the cutoff for incoherent illumination and blocks all light at zero diameter", () => {
     model.illuminationProperty.value = "incoherent";
     expect(model.incoherentCutoffProperty.value).toBeCloseTo(2 * model.coherentCutoffProperty.value, 12);
