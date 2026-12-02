@@ -38,3 +38,21 @@ test("Automatic skips device creation for a reported software adapter", async ({
   await expect(page.getByText("Compute backend CPU fallback, grid 256 by 256 samples.")).toBeAttached();
   await expect(page.locator("html")).toHaveAttribute("data-device-requested", "false");
 });
+
+test("the radius slider reaches a range beyond the spectrum crop without leaving a hidden keyboard handle", async ({
+  page,
+}) => {
+  await page.goto("/?screens=3&backend=cpu&ea");
+  await page.getByRole("button", { name: /^Filter\b/ }).press("Enter");
+  await page.getByRole("option", { name: "Low pass" }).press("Enter");
+
+  const handle = page.getByRole("button", { name: "Outer mask radius handle" });
+  const radius = page.getByRole("slider", { name: "Outer radius (bins)" });
+  await expect(handle).toHaveCount(1);
+  await radius.press("End");
+  await expect(radius).toHaveAttribute("aria-valuenow", "62");
+  await expect(handle).toHaveCount(0);
+  await radius.press("Home");
+  await expect(radius).toHaveAttribute("aria-valuenow", "1");
+  await expect(handle).toHaveCount(1);
+});

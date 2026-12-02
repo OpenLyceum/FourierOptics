@@ -208,6 +208,47 @@ describe("SpatialFilteringModel", () => {
     expect(model.transmittedProperty.value).toBeCloseTo(1);
     scheduler.dispose();
   });
+
+  it("resamples painted and erased frequencies across a fallback and return to the original grid", () => {
+    const preferences = new FourierOpticsPreferencesModel();
+    preferences.resolutionProperty.value = 512;
+    const filtering = new SpatialFilteringModel(preferences);
+    const transmission = (x: number, y: number) => {
+      const mask = filtering.getMask();
+      if (mask.kind !== "painted") {
+        throw new Error("Expected a painted mask.");
+      }
+      const half = filtering.size / 2;
+      return mask.transmission[2 * ((y + half) * filtering.size + x + half)];
+    };
+    try {
+      filtering.filterProperty.value = "painted";
+      filtering.paint(40, -20);
+      filtering.brushRadiusProperty.value = 1;
+      filtering.paint(-27, 15);
+      expect(filtering.size).toBe(512);
+      expect(transmission(40, -20)).toBe(0);
+      expect(transmission(-27, 15)).toBe(0);
+
+      preferences.gpuTooSlowProperty.value = true;
+      expect(filtering.size).toBe(256);
+      expect(transmission(20, -10)).toBe(0);
+      expect(transmission(-13, 8)).toBeGreaterThan(0);
+      expect(transmission(-13, 8)).toBeLessThan(1);
+
+      filtering.eraseProperty.value = true;
+      filtering.paint(20, -10);
+      preferences.gpuTooSlowProperty.value = false;
+      expect(filtering.size).toBe(512);
+      expect(transmission(40, -20)).toBe(1);
+      expect(transmission(-27, 15)).toBe(0);
+      filtering.reset();
+      filtering.filterProperty.value = "painted";
+      expect(transmission(-27, 15)).toBe(1);
+    } finally {
+      filtering.dispose();
+    }
+  });
 });
 
 function intensityAt(field: ComplexField, x: number, y: number): number {

@@ -102,7 +102,7 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
     const at = (x: number, y: number) =>
       x >= 0 && x < size && y >= 0 && y < size ? Math.max(0, intensity[y * size + x]!) : 0;
     if (scale < 1) {
-      this.integrateCamera(at, output, scale);
+      this.minifyCamera(at, output, scale);
       return;
     }
     for (let y = 0; y < size; y++) {
@@ -120,32 +120,35 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
     }
   }
 
-  /**
-   * A minifying camera pixel spans more than one image sample, so it averages the
-   * image intensity over its footprint. Each sample is a uniform square cell.
-   */
-  private integrateCamera(at: (x: number, y: number) => number, output: ComplexField, scale: number): void {
+  private minifyCamera(at: (x: number, y: number) => number, output: ComplexField, scale: number): void {
     const { size } = output;
-    const footprints = Array.from({ length: size }, (_, pixel) => cameraFootprint(pixel, size, scale));
-    const rows = new Float64Array(size * size);
+    const centre = size / 2;
+    const halfFootprint = 0.5 / scale;
+    const start = (edge: number) => Math.max(0, Math.floor(edge + 0.5));
+    const end = (edge: number) => Math.min(size, Math.ceil(edge + 0.5));
+    // Integrate the intensity of each source sample over its overlap with the camera pixel.
     for (let y = 0; y < size; y++) {
+      const sourceY = (y - centre) / scale + centre;
+      const top = sourceY - halfFootprint;
+      const bottom = sourceY + halfFootprint;
+      const firstRow = start(top);
+      const rowEnd = end(bottom);
       for (let x = 0; x < size; x++) {
-        let sum = 0;
-        for (const [column, weight] of footprints[x]!) {
-          sum += weight * at(column, y);
-        }
-        rows[y * size + x] = sum;
-      }
-    }
-    for (let y = 0; y < size; y++) {
-      for (let x = 0; x < size; x++) {
-        let sum = 0;
-        for (const [row, weight] of footprints[y]!) {
-          if (row >= 0 && row < size) {
-            sum += weight * rows[row * size + x]!;
+        const sourceX = (x - centre) / scale + centre;
+        const left = sourceX - halfFootprint;
+        const right = sourceX + halfFootprint;
+        const firstCol = start(left);
+        const colEnd = end(right);
+        let total = 0;
+        for (let row = firstRow; row < rowEnd; row++) {
+          const height = Math.min(bottom, row + 0.5) - Math.max(top, row - 0.5);
+          for (let col = firstCol; col < colEnd; col++) {
+            const width = Math.min(right, col + 0.5) - Math.max(left, col - 0.5);
+            total += at(col, row) * width * height;
           }
         }
-        output.set(x, y, Math.sqrt(sum));
+        // Divide by the full footprint, including the dark area outside the source grid.
+        output.set(x, y, Math.sqrt(total) * scale);
       }
     }
   }
@@ -260,22 +263,4 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
       throw new RangeError("Transmission must match the complex field size.");
     }
   }
-}
-
-/**
- * Image samples covered by one camera pixel along an axis, with weights equal to
- * the overlap of the pixel footprint [p - 1/2, p + 1/2] / scale and each sample cell.
- */
-function cameraFootprint(pixel: number, size: number, scale: number): [index: number, weight: number][] {
-  const centre = size / 2;
-  const low = (pixel - 0.5 - centre) / scale + centre;
-  const high = (pixel + 0.5 - centre) / scale + centre;
-  const weights: [number, number][] = [];
-  for (let index = Math.floor(low + 0.5); index <= Math.floor(high + 0.5); index++) {
-    const overlap = Math.min(high, index + 0.5) - Math.max(low, index - 0.5);
-    if (overlap > 0) {
-      weights.push([index, overlap / (high - low)]);
-    }
-  }
-  return weights;
 }

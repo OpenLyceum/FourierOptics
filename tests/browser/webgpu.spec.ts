@@ -51,23 +51,22 @@ test("WebGPU matches the reference transform and 4f imaging", async ({ page }) =
       const coherent = new ComplexField(n);
       const propagated = new ComplexField(n);
       const incoherent = new Float32Array(n * n);
-      const minified = new ComplexField(n);
-      const magnified = new ComplexField(n);
+      const minifiedCoherent = new ComplexField(n);
+      const minifiedIncoherent = new ComplexField(n);
       const runFrame = () =>
         engine.submit((ops) => {
           ops.forward(aperture, spectrum);
           ops.filterAndInverse(spectrum, pupil, coherent, "4f");
           ops.propagate(coherent, transfer, propagated);
           ops.imageThroughSystem(intensity, pupil, incoherent, "4f", "fixed pupil");
-          // A minifying camera integrates over pixel footprints. A magnifying camera interpolates.
-          ops.camera(coherent, minified, 0.3);
-          ops.camera(incoherent, magnified, 1.7);
+          ops.camera(propagated, minifiedCoherent, 0.3);
+          ops.camera(incoherent, minifiedIncoherent, 0.2);
           ops.read(spectrum);
           ops.read(coherent);
           ops.read(propagated);
           ops.readIntensity(incoherent);
-          ops.read(minified);
-          ops.read(magnified);
+          ops.read(minifiedCoherent);
+          ops.read(minifiedIncoherent);
           const power = ops.readPower(coherent);
           const rgba = ops.display(spectrum, { crop: 36, mode: "phase", exposure: 50, tint: [1, 1, 1] });
           return { power, rgba };
@@ -75,7 +74,7 @@ test("WebGPU matches the reference transform and 4f imaging", async ({ page }) =
       await runFrame();
       // The second frame exercises the OTF cache and reused staging allocation.
       const { rgba, power } = await runFrame();
-      return { spectrum, coherent, propagated, incoherent, minified, magnified, rgba, power: power() };
+      return { spectrum, coherent, propagated, incoherent, minifiedCoherent, minifiedIncoherent, rgba, power: power() };
     }
 
     const relativeError = (reference: Float32Array, actual: Float32Array) => {
@@ -97,8 +96,8 @@ test("WebGPU matches the reference transform and 4f imaging", async ({ page }) =
         coherent: relativeError(expected.coherent.data, actual.coherent.data),
         propagated: relativeError(expected.propagated.data, actual.propagated.data),
         incoherent: relativeError(expected.incoherent, actual.incoherent),
-        minified: relativeError(expected.minified.data, actual.minified.data),
-        magnified: relativeError(expected.magnified.data, actual.magnified.data),
+        minifiedCoherent: relativeError(expected.minifiedCoherent.data, actual.minifiedCoherent.data),
+        minifiedIncoherent: relativeError(expected.minifiedIncoherent.data, actual.minifiedIncoherent.data),
         power: actual.power / expected.power,
         dcPixel: Array.from(actual.rgba?.slice(dc, dc + 4) ?? []),
       } as const;
@@ -115,8 +114,8 @@ test("WebGPU matches the reference transform and 4f imaging", async ({ page }) =
       result.coherent,
       result.propagated,
       result.incoherent,
-      result.minified,
-      result.magnified,
+      result.minifiedCoherent,
+      result.minifiedIncoherent,
     ]) {
       expect(error).toBeLessThan(1e-3);
     }

@@ -38,6 +38,22 @@ function peakIndices(values: Float32Array, threshold: number): number[] {
 }
 
 describe("centred CPU Fourier optics", () => {
+  it("integrates source intensity with fractional pixel coverage when shrinking the camera image", () => {
+    const size = 32;
+    const centre = size / 2;
+    const engine = new CpuFourierEngine(size);
+    const source = new ComplexField(size);
+    const camera = new ComplexField(size);
+    source.set(centre + 1, centre, 2);
+    engine.camera(source, camera, 0.5);
+
+    // One source sample of intensity four straddles two camera pixels, each four source samples in area.
+    expect(camera.get(centre, centre)[0] ** 2).toBeCloseTo(0.5, 7);
+    expect(camera.get(centre + 1, centre)[0] ** 2).toBeCloseTo(0.5, 7);
+    expect(camera.totalPower()).toBeCloseTo(1, 7);
+    engine.dispose();
+  });
+
   it("shifts a tilted plane wave to a single bin with the expected sign", () => {
     const size = 64;
     const engine: FourierEngine = new CpuFourierEngine(size);

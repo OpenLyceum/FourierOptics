@@ -31,7 +31,7 @@
     "spatialFiltering": {
       "screenSummary": {
         "playArea": "From left to right are the object, the Fourier plane with a mask, and the upright reconstruction.",
-        "controlArea": "Choose an object, filter, or preset. Move mask handles or paint and erase bins in the Fourier plane.",
+        "controlArea": "Choose an object, filter, or preset. Adjust mask values with the sliders or handles, or paint and erase bins in the Fourier plane.",
         "interactionHint": "Compare Phase contrast and Dark field with the same transparent cells. Phase contrast makes cells lighter or darker than their surroundings. Dark field shows bright cells on a dark background."
       },
       "currentDetails": "Object {{object}}. Filter {{filter}}. Transmitted power {{power}} percent. {{effect}} {{cutoff}}",
@@ -210,7 +210,7 @@
     "horizontalSlit": "A horizontal slit passes frequency orders that form vertical lines.",
     "dcBlock": "Blocking only the central bin removes the mean field for dark-field imaging.",
     "phaseDot": "Shifting only the central bin by +π/2 turns phase variations into intensity contrast.",
-    "painted": "Painted bins are blocked. Erasing lets them pass again."
+    "painted": "Paint blocks light. Erasing lets it pass again."
   },
   "filtering": {
     "fourierPlane": "Fourier plane",
@@ -221,6 +221,10 @@
     "log": "Log spectrum",
     "erase": "Erase (pass light)",
     "brushRadius": "Brush radius (bins)",
+    "outerRadius": "Outer radius (bins)",
+    "innerRadius": "Inner radius (bins)",
+    "slitWidth": "Slit width (bins)",
+    "slitAngle": "Slit rotation (°)",
     "power": "Power transmitted · {{power}}%",
     "phaseScale": "−{{limit}}     0     +{{limit}}"
   },

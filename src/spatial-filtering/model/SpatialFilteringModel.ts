@@ -12,6 +12,7 @@ import {
   MASK_EDIT_SPECTRUM_ZOOM,
   MASK_PRESET_SPECTRUM_ZOOM,
   OBJECT_SPECTRUM_ZOOM,
+  RESOLUTION_CHOICES,
   SPECTRUM_ZOOMS,
   type SpectrumZoom,
 } from "../../FourierOpticsConstants.js";
@@ -39,6 +40,8 @@ const configurations = {
 
 const numberProperty = ({ default: value, min, max }: { default: number; min: number; max: number }) =>
   new NumberProperty(value, { range: new Range(min, max) });
+
+const paintGridSize = Math.max(...RESOLUTION_CHOICES);
 
 export class SpatialFilteringModel extends FourierScreenModel implements TModel {
   public readonly zoomProperty = new Property<SpectrumZoom>(OBJECT_SPECTRUM_ZOOM.letterF, {
@@ -72,7 +75,7 @@ export class SpatialFilteringModel extends FourierScreenModel implements TModel 
     const field = this.fields.get("painted", this.size);
     if (field !== this.lastPainted) {
       this.lastPainted = field;
-      field.fill(1);
+      this.samplePaintedBins(field);
     }
     return field;
   }
@@ -80,6 +83,8 @@ export class SpatialFilteringModel extends FourierScreenModel implements TModel 
     return this.fields.get("scratch", this.size);
   }
   private lastPainted: ComplexField | undefined;
+  // Binary paint coverage at the finest supported sampling in spatial frequency.
+  private paintedBins: Uint8Array | undefined;
   private lastRaster: { kind: FilterObject; field: ComplexField } | undefined;
   private cpuSpectrum: ComplexField | undefined;
   private applyingPreset = false;
@@ -173,12 +178,18 @@ export class SpatialFilteringModel extends FourierScreenModel implements TModel 
 
   /** Paint a capsule connecting two cursor positions, in centered Fourier bins. */
   public paint(x: number, y: number, fromX = x, fromY = y): void {
+    const field = this.painted;
+    this.paintedBins ??= new Uint8Array(paintGridSize ** 2);
+    const paintedBins = this.paintedBins;
+    // Each visible bin owns a block of the persistent grid around its frequency.
+    const stride = paintGridSize / field.size;
+    const offset = Math.floor(stride / 2);
     const radius = this.brushRadiusProperty.value;
-    const half = this.size / 2;
+    const half = field.size / 2;
     const dx = x - fromX;
     const dy = y - fromY;
     const lengthSquared = dx * dx + dy * dy;
-    const value = Number(this.eraseProperty.value);
+    const blocked = Number(!this.eraseProperty.value);
     for (
       let row = Math.max(-half, Math.ceil(Math.min(y, fromY) - radius));
       row <= Math.min(half - 1, Math.floor(Math.max(y, fromY) + radius));
@@ -191,11 +202,43 @@ export class SpatialFilteringModel extends FourierScreenModel implements TModel 
       ) {
         const t = lengthSquared === 0 ? 0 : clamp(((col - fromX) * dx + (row - fromY) * dy) / lengthSquared, 0, 1);
         if ((col - fromX - t * dx) ** 2 + (row - fromY - t * dy) ** 2 <= radius * radius) {
-          this.painted.set(col + half, row + half, value);
+          const left = (col + half) * stride - offset;
+          const top = (row + half) * stride - offset;
+          for (let sampleRow = Math.max(0, top); sampleRow < top + stride; sampleRow++) {
+            const start = sampleRow * paintGridSize;
+            paintedBins.fill(blocked, start + Math.max(0, left), start + left + stride);
+          }
+          field.set(col + half, row + half, 1 - blocked);
         }
       }
     }
     this.inputsChangedEmitter.emit();
+  }
+
+  private samplePaintedBins(field: ComplexField): void {
+    const bins = this.paintedBins;
+    if (!bins) {
+      field.fill(1);
+      return;
+    }
+    const stride = paintGridSize / field.size;
+    const offset = Math.floor(stride / 2);
+    for (let y = 0; y < field.size; y++) {
+      const top = y * stride - offset;
+      const firstY = Math.max(0, top);
+      for (let x = 0; x < field.size; x++) {
+        const left = x * stride - offset;
+        const firstX = Math.max(0, left);
+        let blocked = 0;
+        for (let row = firstY; row < top + stride; row++) {
+          for (let col = firstX; col < left + stride; col++) {
+            blocked += bins[row * paintGridSize + col] ?? 0;
+          }
+        }
+        const samples = (top + stride - firstY) * (left + stride - firstX);
+        field.set(x, y, 1 - blocked / samples);
+      }
+    }
   }
 
   private readonly fields = new GridFields("object", "spectrum", "reconstructed", "painted", "scratch");
@@ -233,6 +276,7 @@ export class SpatialFilteringModel extends FourierScreenModel implements TModel 
       property.reset();
     }
     this.zoomProperty.reset();
+    this.paintedBins = undefined;
     this.painted.fill(1);
     this.inputsChangedEmitter.emit();
   }

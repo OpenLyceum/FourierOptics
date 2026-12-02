@@ -31,7 +31,7 @@
     "spatialFiltering": {
       "screenSummary": {
         "playArea": "De izquierda a derecha están el objeto, el plano de Fourier con una máscara y la reconstrucción derecha.",
-        "controlArea": "Elige un objeto, un filtro o un preajuste. Mueve los tiradores de la máscara o pinta y borra celdas del plano de Fourier.",
+        "controlArea": "Elige un objeto, un filtro o un preajuste. Ajusta la máscara con los controles deslizantes o los tiradores, o pinta y borra celdas del plano de Fourier.",
         "interactionHint": "Compara los preajustes Contraste de fase y Campo oscuro con las mismas células transparentes. En contraste de fase, las células se ven más claras o más oscuras que su entorno. En campo oscuro, se ven brillantes sobre un fondo oscuro."
       },
       "currentDetails": "Objeto {{object}}. Filtro {{filter}}. Potencia transmitida: {{power}} por ciento. {{effect}} {{cutoff}}",
@@ -210,7 +210,7 @@
     "horizontalSlit": "Una rendija horizontal deja pasar los órdenes que forman líneas verticales.",
     "dcBlock": "Al bloquear solo la casilla central, se elimina el campo medio y se obtiene una imagen de campo oscuro.",
     "phaseDot": "Un desfase de +π/2 aplicado solo a la casilla central convierte las variaciones de fase en contraste de intensidad.",
-    "painted": "Las celdas pintadas se bloquean. Al borrarlas, vuelven a transmitir."
+    "painted": "La pintura bloquea la luz. Al borrarla, la luz vuelve a pasar."
   },
   "filtering": {
     "fourierPlane": "Plano de Fourier",
@@ -221,6 +221,10 @@
     "log": "Espectro logarítmico",
     "erase": "Borrar (dejar pasar la luz)",
     "brushRadius": "Radio del pincel (celdas)",
+    "outerRadius": "Radio exterior (celdas)",
+    "innerRadius": "Radio interior (celdas)",
+    "slitWidth": "Ancho de la rendija (celdas)",
+    "slitAngle": "Rotación de la rendija (°)",
     "power": "Potencia transmitida · {{power}} %",
     "phaseScale": "−{{limit}}     0     +{{limit}}"
   },

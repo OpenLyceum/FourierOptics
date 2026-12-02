@@ -103,6 +103,20 @@ describe("FourFOpticalSystemModel", () => {
     expect(model.camera.totalPower()).toBeCloseTo(0);
   });
 
+  it("suppresses the strong aliased stripes when the finest bars shrink below one camera sample", () => {
+    model.f1Property.value = 250;
+    model.f2Property.value = 25;
+    model.irisProperty.value = 10;
+    model.recompute();
+
+    const scale = Math.abs(model.magnificationProperty.value);
+    expect(RESOLUTION_PERIODS[2] * scale).toBeLessThan(1);
+    expect(model.finestBarsInPassbandProperty.value).toBe(true);
+    const centre = model.size / 2;
+    const row = Array.from({ length: 8 }, (_, x) => model.camera.get(centre - 4 + x, centre - 9)[0] ** 2);
+    expect(Math.max(...row) - Math.min(...row)).toBeLessThan(0.25);
+  });
+
   it("undoes camera defocus with reverse propagation", () => {
     model.f2Property.value = 150;
     model.recompute();
