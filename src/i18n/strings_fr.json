@@ -123,6 +123,7 @@
     "contrast": "Contraste",
     "phase": "Phase (°)",
     "readout": "{{name}} · {{period}} échantillons ↔ {{frequency}} cycles/échantillon · {{angle}}°",
+    "gridNote": "Chaque réseau est arrondi à un nombre entier de cycles sur la grille, de sorte qu’il occupe exactement une paire de cases de fréquence.",
     "harmonics": "Spectre du créneau · amplitudes harmoniques relatives",
     "harmonicOrder": "Rang harmonique"
   },

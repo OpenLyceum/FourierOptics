@@ -22,7 +22,7 @@ preset illustrates Chapter 9 § Phase Contrast Microscope
 
 ## Things to know first
 
-- Wavelength is in nm. Focal lengths, iris diameter and defocus are in mm. Screen 2 aperture dimensions are in µm and use a fixed 10 µm grid pitch. Other object sizes remain in samples and painted masks are indexed in FFT bins.
+- Wavelength is in nm. Focal lengths, iris diameter and defocus are in mm. Screen 2 aperture dimensions are in µm and use a fixed 10 µm grid pitch, as do the screen 4 objects. Screen 3 objects scale by N/256 to keep one field of view, so its bin-sized masks, painted bins and spectrum crop act the same on every grid. Screen 1 grating periods are in samples and round to whole cycles across the grid.
 - Both grids are centred at `(N/2, N/2)`, with positive y down. The forward FFT uses the negative exponent. Ideal filtering reconstructs upright with the inverse FFT. The second forward transform in 4f imaging produces periodic inversion. See [the model](doc/model.md).
 - `FourierEngine.submit(encode)` receives a synchronous operation-building callback. The CPU returns its result inline. WebGPU returns a promise after readback. The scheduler publishes only the latest revision.
 - The WGSL, device and buffer lifecycle live in `src/common/fourier/gpu/`. The screen models own physical parameters and issue backend-neutral Fourier operations.

@@ -4,6 +4,7 @@ import { ComplexField } from "../../src/common/model/ComplexField.js";
 import { rasterizeImagingObject } from "../../src/common/model/imagingObjects.js";
 import { FrameRecomputeScheduler } from "../../src/common/view/FrameRecomputeScheduler.js";
 import { FILTER_PARAMETERS as F } from "../../src/FourierOpticsConstants.js";
+import { FourFOpticalSystemModel } from "../../src/four-f-optical-system/model/FourFOpticalSystemModel.js";
 import { FourierOpticsPreferencesModel } from "../../src/preferences/FourierOpticsPreferencesModel.js";
 import { SpatialFilteringModel } from "../../src/spatial-filtering/model/SpatialFilteringModel.js";
 
@@ -129,6 +130,49 @@ describe("SpatialFilteringModel", () => {
         expect(field.get(x + (cell.radiusX + 1) * scale, y)).toEqual([1, 0]);
       }
     }
+  });
+
+  it("filters the same field of view identically on 256² and 512² grids", () => {
+    const preferences = new FourierOpticsPreferencesModel();
+    preferences.backendProperty.value = "cpu";
+    const scaled = new SpatialFilteringModel(preferences);
+    const settings = [
+      ["edgeEnhancement", undefined],
+      ["abbePorter", undefined],
+      ["custom", "lowPass"],
+      ["custom", "bandPass"],
+    ] as const;
+    const transmitted = (): number[] =>
+      settings.map(([preset, filter]) => {
+        scaled.presetProperty.value = preset;
+        if (filter) {
+          scaled.objectProperty.value = "letterMesh";
+          scaled.filterProperty.value = filter;
+        }
+        scaled.recompute();
+        return scaled.transmittedProperty.value;
+      });
+    const coarse = transmitted();
+    preferences.resolutionProperty.value = 512;
+    expect(scaled.size).toBe(512);
+    const fine = transmitted();
+    for (let i = 0; i < settings.length; i++) {
+      // Only sampling of hard edges differs: 256² averages each edge over a wider pixel.
+      // Before objects scaled with the grid, edge enhancement differed by 0.24.
+      expect(Math.abs((fine[i] ?? 0) - (coarse[i] ?? 0))).toBeLessThan(0.03);
+    }
+    // The 4f screen keeps a fixed physical pitch, so its letter keeps its sample size.
+    const system = new FourFOpticalSystemModel(preferences);
+    system.objectProperty.value = "letterF";
+    system.recompute();
+    const row = system.size / 2;
+    let open = 0;
+    for (let x = 0; x < system.size; x++) {
+      open += Number((system.object.get(x, row)[0] ?? 0) > 0.5);
+    }
+    expect(open).toBeLessThanOrEqual(F.letter.width);
+    system.dispose();
+    scaled.dispose();
   });
 
   it("coalesces brush strokes by frame, erases bins, and resets all inputs and paint", () => {

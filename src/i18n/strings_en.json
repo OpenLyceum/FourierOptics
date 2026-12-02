@@ -123,6 +123,7 @@
     "contrast": "Contrast",
     "phase": "Phase (°)",
     "readout": "{{name}} · {{period}} samples ↔ {{frequency}} cycles/sample · {{angle}}°",
+    "gridNote": "Each grating is rounded to whole cycles across the grid, so it fills exactly one pair of frequency bins.",
     "harmonics": "Square-wave spectrum · relative harmonic amplitudes",
     "harmonicOrder": "Harmonic order"
   },

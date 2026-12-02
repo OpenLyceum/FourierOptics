@@ -6,12 +6,12 @@ import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { FLAT_RESET_ALL_BUTTON_OPTIONS } from "../../common/FourierOpticsButtonOptions.js";
 import { FourierOpticsPanel } from "../../common/FourierOpticsPanel.js";
 import { FILTER_OBJECTS } from "../../common/model/imagingObjects.js";
+import { evenCrop } from "../../common/model/opticalSystem.js";
 import { backendStatus } from "../../common/view/backendStatus.js";
 import { checkbox, combo, heading, label, numberControl, zoomControl } from "../../common/view/controls.js";
 import { FieldImageNode } from "../../common/view/FieldImageNode.js";
 import { FrameRecomputeScheduler } from "../../common/view/FrameRecomputeScheduler.js";
 import { MaskEditorNode } from "../../common/view/MaskEditorNode.js";
-import { zoomCrop } from "../../common/view/spectrumZoom.js";
 import Colors from "../../FourierOpticsColors.js";
 import {
   EXPOSURE_DB,
@@ -207,7 +207,9 @@ export class SpatialFilteringScreenView extends ScreenView {
         model.submit((ops) => {
           const transmission = model.recompute(ops, true);
           const readout = model.capturePower(ops);
-          const crop = zoomCrop(I.filterBins, model.zoomProperty.value, model.size);
+          // Objects keep one field of view on every grid, so their spectra and the
+          // bin-sized masks occupy the same bins at any resolution.
+          const crop = evenCrop(I.filterBins / model.zoomProperty.value, model.size);
           const mode = model.phaseProperty.value ? "phase" : model.logProperty.value ? "log" : "intensity";
           const phaseCells = model.objectProperty.value === "phaseCells";
           const paintObject = phaseCells

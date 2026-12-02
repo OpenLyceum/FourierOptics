@@ -1,5 +1,5 @@
 import { BooleanProperty, Multilink, NumberProperty } from "scenerystack/axon";
-import { clamp, Range, Vector2 } from "scenerystack/dot";
+import { clamp, Range, roundSymmetric, Vector2 } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
 import type { FourierOperations } from "../../common/fourier/FourierEngine.js";
 import { FourierScreenModel } from "../../common/fourier/FourierScreenModel.js";
@@ -71,13 +71,29 @@ export class SpatialFrequenciesModel extends FourierScreenModel implements TMode
   private readonly fieldInputs = [this.barsProperty, ...this.gratings.flatMap((grating) => grating.inputs)];
   private readonly inputLink = Multilink.lazyMultilinkAny(this.fieldInputs, () => this.inputsChangedEmitter.emit());
 
-  /** Frequency coordinates are cycles per object sample. Positive y points down. */
+  /**
+   * The grating's frequency in cycles per object sample, rounded to whole cycles across
+   * the periodic grid. Each sinusoid then fills exactly two Fourier bins instead of
+   * leaking into every bin along its row and column. Positive y points down.
+   */
   public getFrequency(grating: Grating): Vector2 {
     const { period, angle } = grating.getSpec();
-    return Vector2.createPolar(1 / period, angle);
+    return this.snap(Vector2.createPolar(1 / period, angle));
   }
 
-  public setFrequency(grating: Grating, frequency: Vector2): void {
+  /** The period and angle the grid represents, which can differ from the controls. */
+  public getEffectiveSpec(grating: Grating) {
+    const frequency = this.getFrequency(grating);
+    return {
+      ...grating.getSpec(),
+      period: 1 / frequency.magnitude,
+      angle: frequency.angle,
+    };
+  }
+
+  /** Dragging a peak moves bin by bin, so the controls show the represented grating. */
+  public setFrequency(grating: Grating, requested: Vector2): void {
+    const frequency = this.snap(requested);
     const magnitude = frequency.magnitude;
     grating.periodProperty.value = clamp(1 / magnitude, PARAMETERS.period.min, PARAMETERS.period.max);
     if (magnitude > 0) {
@@ -90,6 +106,12 @@ export class SpatialFrequenciesModel extends FourierScreenModel implements TMode
   }
 
   private readonly fields = new GridFields("object", "spectrum");
+
+  /** Rounds each component to whole cycles across the grid, symmetrically about zero. */
+  private snap(frequency: Vector2): Vector2 {
+    const step = this.frequencyStep;
+    return new Vector2(roundSymmetric(frequency.x / step) * step, roundSymmetric(frequency.y / step) * step);
+  }
 
   public constructor(preferences?: FourierOpticsPreferencesModel) {
     super(preferences);
@@ -104,7 +126,7 @@ export class SpatialFrequenciesModel extends FourierScreenModel implements TMode
             bias: PARAMETERS.bias,
             gratings: this.gratings
               .filter((grating) => grating.enabledProperty.value)
-              .map((grating) => grating.getSpec()),
+              .map((grating) => this.getEffectiveSpec(grating)),
           },
       this.object,
     );

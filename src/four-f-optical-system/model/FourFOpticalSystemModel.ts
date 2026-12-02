@@ -110,7 +110,8 @@ export class FourFOpticalSystemModel extends FourierScreenModel implements TMode
       if (kind === "resolutionTarget") {
         rasterizeResolutionTarget(field);
       } else {
-        rasterizeImagingObject(kind, field, this.scratch);
+        // A fixed physical pitch: larger grids widen the field of view instead.
+        rasterizeImagingObject(kind, field, this.scratch, 1);
       }
       this.lastRaster = { kind, field };
       this.cpuSpectrum = undefined;

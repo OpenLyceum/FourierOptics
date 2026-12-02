@@ -57,6 +57,33 @@ describe("SpatialFrequenciesModel", () => {
     model.dispose();
   });
 
+  it("rounds gratings to whole cycles across the grid so the spectrum has no leakage", () => {
+    const model = new SpatialFrequenciesModel();
+    const grating = model.gratings[0];
+    if (!grating) {
+      throw new Error("Expected a grating.");
+    }
+    // 256 / 10 = 25.6 cycles across the grid, which rounds to 26.
+    grating.periodProperty.value = 10;
+    grating.angleProperty.value = 3;
+    const step = model.frequencyStep;
+    const frequency = model.getFrequency(grating);
+    expect(frequency.x / step).toBe(26);
+    expect(frequency.y / step).toBe(1);
+    expect(model.getEffectiveSpec(grating).period).toBeCloseTo(1 / Math.hypot(26 * step, step), 9);
+    model.recompute();
+    const intensity = model.spectrum.intensity();
+    const peak = Math.max(...intensity);
+    // DC and the conjugate pair are the only bins within 100 dB of the peak.
+    expect(intensity.filter((value) => value > peak * 1e-10).length).toBe(3);
+
+    // Dragging a peak lands on a bin and the controls show the represented grating.
+    model.setFrequency(grating, new Vector2(7.4 * step, -2.6 * step));
+    expect(grating.periodProperty.value).toBeCloseTo(1 / Math.hypot(7 * step, 3 * step), 9);
+    expect(grating.angleProperty.value).toBeCloseTo((Math.atan2(-3, 7) * 180) / Math.PI, 9);
+    model.dispose();
+  });
+
   it("describes odd square-wave harmonics and coalesces edits between frames", () => {
     const model = new SpatialFrequenciesModel();
     let recomputes = 0;
