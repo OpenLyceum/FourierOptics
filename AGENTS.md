@@ -68,7 +68,6 @@ bar cutoff queue contextual screen-reader responses.
 
 ## Compliance carve-outs
 - `playwright.browser.config.ts`: Separate Playwright projects exercise forced WebGPU and WebGPU-disabled fallback with different Chromium launch flags.
-- **Template drift:** Biome sorts `package.json` `scripts` alphabetically, so the sim-specific `test:browser` entry sorts with the shared test scripts.
 
 - **Hardcoded colors (computed colours of light).** `spectralColor.ts` and `FieldImageNode.ts` compute wavelength tints, phase hues, and sample brightness. UI colours use profile properties.
 - **WebGPU solver.** `src/common/fourier/gpu/` owns the WGSL, device, buffers, and compute engine.
