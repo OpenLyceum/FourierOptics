@@ -19,7 +19,7 @@ The numerical rasterizer takes lengths in samples. On the Fourier Transform scre
 | Wavelength $\lambda$ | nm | 550 | 380–750 |
 | Focal lengths $f_1, f_2$ | mm | 100 each | 25–250 |
 | Iris diameter $D$ | mm | 2 | 0–10 |
-| Propagation distance $\Delta z$ | mm | — | Signed |
+| Propagation distance $\Delta z$ | mm | 0 | Signed (4f defocus: −15 to 15) |
 
 Spatial frequency is measured in cycles/µm, with bin spacing $\Delta\nu=1/(N\Delta x)$. With wavelength converted to µm, $x_f=\lambda f\nu$ gives the focal-plane coordinate in mm. The displayed focal span is the crop width in bins multiplied by $\lambda f\Delta\nu$. Its maximum is the full sampled span $\lambda f/\Delta x$. The default circle has a radius of 180 µm. At 550 nm and 100 mm focal length, about five Airy minima fit along the radius of the 1.65 mm default view. The pupil radius in bins is $\nu_c/\Delta\nu$, where $\nu_c=D/(2\lambda f_1)$ is the object-side coherent cutoff. The limiting coherent period is $1/\nu_c$, and the incoherent cutoff is $2\nu_c$.
 
