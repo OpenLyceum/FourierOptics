@@ -40,6 +40,3 @@ Thumbs.db
 
 # CI / local npm audit artifact (must not be linted)
 audit.json
-
-# Local visual checks
-.codex-shots/
