@@ -21,7 +21,11 @@ type Parameter = readonly [
   d?: number,
 ];
 
-/** One command stream and one staging map per submission. Only requested results leave the device. */
+/**
+ * One command stream and one staging map per submission. Only requested results leave the device.
+ *
+ * @memoryLeakRequires webgpu needs a real GPUDevice; the leak suite runs the screens on the CPU backend.
+ */
 export class WebGpuFourierEngine implements FourierEngine {
   public readonly backend = "webgpu";
   public readonly size: number;

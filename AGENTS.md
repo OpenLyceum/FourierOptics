@@ -72,7 +72,6 @@ bar cutoff queue contextual screen-reader responses.
 - **Hardcoded colors (computed colours of light).** `spectralColor.ts` and `FieldImageNode.ts` compute wavelength tints, phase hues, and sample brightness. UI colours use profile properties.
 - **WebGPU solver.** `src/common/fourier/gpu/` owns the WGSL, device, buffers, and compute engine.
   The screen models own optics parameters and issue backend-neutral Fourier operations.
-- `memory-leak:WebGpuFourierEngine`: Needs a real `GPUDevice`, which Vitest/happy-dom cannot provide, so the screen leak suite uses the CPU backend. It lives as long as its `FourierScreenModel`, whose `dispose()` disposes it. The suite covers that teardown path with `CpuFourierEngine` and the browser parity spec submits and disposes the GPU engine.
 
 ## Commands
 
