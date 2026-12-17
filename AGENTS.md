@@ -68,7 +68,7 @@ bar cutoff queue contextual screen-reader responses.
 
 ## Compliance carve-outs
 
-- `playwright.browser.config.ts`: Separate Playwright projects exercise forced WebGPU and WebGPU-disabled fallback with different Chromium launch flags.
+None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
 
 ## Design decisions
 
@@ -95,5 +95,6 @@ state, scheduling and disposal checks. `npm run test:fuzz:quick` runs 10 seconds
 pointer and keyboard fuzz. `npm run test:soak:headless` exercises controls, screen steps,
 reset and locale and profile changes while monitoring retained state.
 
-Run `npm run test:browser` for GPU parity and the feature-disabled CPU fallback. The parity spec skips
+Run `npm run test:browser` for GPU parity and the feature-disabled CPU fallback. `playwright.browser.config.ts`
+extends the template config with one Chromium project per launch-flag set. The parity spec skips
 when headless Chromium cannot acquire an adapter with the configured unsafe-WebGPU and Vulkan flags.
