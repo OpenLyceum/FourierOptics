@@ -73,7 +73,6 @@ bar cutoff queue contextual screen-reader responses.
 - **WebGPU solver.** `src/common/fourier/gpu/` owns the WGSL, device, buffers, and compute engine.
   The screen models own optics parameters and issue backend-neutral Fourier operations.
 - `memory-leak:WebGpuFourierEngine`: Needs a real `GPUDevice`, which Vitest/happy-dom cannot provide, so the screen leak suite uses the CPU backend. It lives as long as its `FourierScreenModel`, whose `dispose()` disposes it. The suite covers that teardown path with `CpuFourierEngine` and the browser parity spec submits and disposes the GPU engine.
-- `memory-leak:MaskShade`: The private raster layer is exercised and disposed through `MaskEditorNode.disposeSubtree()` in `tests/memory-leak.test.ts`.
 
 ## Commands
 

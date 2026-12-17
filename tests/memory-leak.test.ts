@@ -35,6 +35,8 @@ import {
 } from "../src/spatial-frequencies/view/SpatialFrequenciesScreenSummaryContent.js";
 import { describeDisposalLeaks, expectNoListenerGrowth } from "./helpers/memoryLeak.js";
 
+// memory-leak-covers: MaskShade (file-private raster layer of MaskEditorNode, disposed by its disposeSubtree() below)
+
 const spatialModel = new SpatialFrequenciesModel();
 const transformModel = new FourierTransformModel();
 const readoutProperty = new StringProperty("Period and orientation");
