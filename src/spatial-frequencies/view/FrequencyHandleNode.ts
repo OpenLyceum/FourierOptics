@@ -28,6 +28,7 @@ export class FrequencyHandleNode extends Node {
       tagName: "div",
       ariaRole: "button",
       focusable: true,
+      focusHighlight: Shape.circle(0, 0, L.hitRadius),
       cursor: "grab",
       accessibleName: nameProperty,
       accessibleHelpText: a11y.handleHelpStringProperty,
