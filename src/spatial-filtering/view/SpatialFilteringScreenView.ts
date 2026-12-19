@@ -35,7 +35,7 @@ export class SpatialFilteringScreenView extends ScreenView {
     const objectNames = manager.getImagingObjectStrings();
     const filterNames = manager.getFilterStrings();
     const presetNames = manager.getFilterPresetStrings();
-    const captions = manager.getFilterCaptions();
+    const captions = manager.getFilterCaptionStrings();
     const transform = manager.getTransformStrings();
 
     const object = new FieldImageNode(I.fieldSize);

@@ -6,97 +6,6 @@
     "spatialFiltering": "Filtrage spatial",
     "fourFOpticalSystem": "Système optique 4f"
   },
-  "a11y": {
-    "spatialFrequencies": {
-      "screenSummary": {
-        "playArea": "L’objet se trouve à gauche. Son spectre de Fourier centré et les poignées sont à droite.",
-        "controlArea": "Choisissez un motif. Activez jusqu’à trois réseaux et réglez le réseau sélectionné ou la plage logarithmique du spectre.",
-        "interactionHint": "Éloignez une poignée de fréquence du centre pour raccourcir la période du réseau."
-      },
-      "currentDetails": "Réseaux actifs : {{count}}. {{readouts}} Les axes du spectre vont jusqu’à plus ou moins {{limit}} cycles par échantillon.",
-      "barsDetails": "Les bandes en créneau se répètent tous les {{period}} échantillons. Les quatre premières amplitudes relatives non nulles valent 1, un tiers, un cinquième et un septième.",
-      "handle": "Poignée de fréquence pour {{readout}}",
-      "handleHelp": "Déplacez avec les flèches ou W, A, S, D. Maintenez Maj pour un réglage plus fin.",
-      "handleHelpHeading": "Déplacer les poignées de fréquence des trois réseaux"
-    },
-    "fourierTransform": {
-      "screenSummary": {
-        "playArea": "Le schéma montre une onde plane, une ouverture, une lentille et le plan focal arrière. En dessous figurent l’ouverture et sa figure de diffraction avec une coupe centrale.",
-        "controlArea": "Choisissez une ouverture et ses dimensions. Réglez la longueur d’onde, la distance focale et le champ dans le plan focal, cadrez la figure ou ouvrez la comparaison par échange de phase.",
-        "interactionHint": "Essayez de rétrécir l’ouverture pour élargir la figure, ou échangez les phases de deux objets et comparez leurs reconstructions."
-      },
-      "currentDetails": "Ouverture : {{aperture}}. {{dimensions}} Longueur d’onde de {{wavelength}} nanomètres. Distance focale de {{focalLength}} millimètres. Pas de {{pitch}} micromètres. L’image focale couvre {{span}} millimètres.",
-      "swapDetails": "L’objet A est {{a}} et l’objet B est {{b}}. Chaque reconstruction conserve l’amplitude de Fourier d’un objet et utilise la phase de l’autre."
-    },
-    "spatialFiltering": {
-      "screenSummary": {
-        "playArea": "De gauche à droite se trouvent l’objet, le plan de Fourier avec un masque et l’image reconstruite à l’endroit.",
-        "controlArea": "Choisissez un objet, un filtre ou un préréglage. Réglez le masque avec les curseurs ou les poignées, ou peignez et effacez des cases du plan de Fourier.",
-        "interactionHint": "Comparez les préréglages Contraste de phase et Fond noir avec les mêmes cellules transparentes. En contraste de phase, les cellules apparaissent plus claires ou plus sombres que leur milieu. En fond noir, elles apparaissent lumineuses sur un fond sombre."
-      },
-      "currentDetails": "Objet {{object}}. Filtre {{filter}}. Puissance transmise : {{power}} pour cent. {{effect}} {{cutoff}}",
-      "radius": "Poignée du rayon extérieur du masque",
-      "innerRadius": "Poignée du rayon intérieur du masque",
-      "slitWidth": "Poignée de la largeur de la fente",
-      "slitAngle": "Poignée de l’angle de la fente",
-      "dragHelp": "Déplacez avec les flèches. Maintenez Maj pour un déplacement plus précis.",
-      "brush": "Curseur du pinceau du masque de Fourier",
-      "brushHelp": "Déplacez avec les flèches. Appuyez sur Espace ou Entrée pour peindre ou effacer à la position du curseur.",
-      "stamp": "Peindre ou effacer à la position du curseur",
-      "filterChanged": "Filtre {{filter}} sélectionné. {{effect}}",
-      "phaseContrastOn": "Contraste de phase activé. Le point de phase décale l’ordre zéro de plus pi sur deux radians.",
-      "phaseContrastOff": "Contraste de phase désactivé.",
-      "radialCutoff": "Rayon du masque de {{radius}} cases.",
-      "bandCutoff": "Le masque laisse passer les rayons de {{inner}} à {{outer}} cases.",
-      "slitCutoff": "Largeur de fente de {{width}} cases. Sa normale est à {{angle}} degrés.",
-      "handleList": "Déplacer le rayon extérieur, le rayon intérieur, la largeur ou l’angle de la fente, ou le curseur du pinceau"
-    },
-    "fourFOpticalSystem": {
-      "screenSummary": {
-        "playArea": "Le schéma montre deux lentilles, l’iris dans le plan de Fourier et la caméra. En dessous figurent l’objet, le spectre et l’image inversée.",
-        "controlArea": "Choisissez un objet et un éclairage. Réglez les distances focales, la longueur d’onde, le diamètre de l’iris et la défocalisation de la caméra.",
-        "interactionHint": "Fermez l’iris pour voir quelles barres de la mire de résolution disparaissent."
-      },
-      "currentDetails": "Objet {{object}}. Éclairage {{light}}. Grandissement {{magnification}}. Diamètre de l’iris : {{diameter}} millimètres. Défocalisation : {{defocus}} millimètres. Coupure : {{cutoff}} cycles par micromètre.",
-      "iris": "Poignée de l’ouverture de l’iris",
-      "irisHelp": "Déplacez vers le haut pour ouvrir l’iris ou vers le bas pour le fermer. Maintenez Maj pour un déplacement plus précis.",
-      "finestPassed": "Le groupe de bandes le plus fin se trouve dans la bande passante optique.",
-      "finestBlocked": "Le groupe de bandes le plus fin dépasse la fréquence de coupure optique.",
-      "illuminationHelp": "Choisissez un éclairage cohérent ou incohérent avec les flèches."
-    }
-  },
-  "preferences": {
-    "title": "Simulation",
-    "backend": "Moteur de calcul",
-    "resolution": "Résolution de la grille",
-    "automatic": "Automatique",
-    "gpu": "GPU",
-    "cpu": "CPU",
-    "fallback": "CPU de secours",
-    "badge": "{{backend}} · {{size}}²",
-    "badgeA11y": "Moteur de calcul {{backend}}, grille de {{size}} par {{size}} échantillons.",
-    "unavailable": "WebGPU est indisponible. La simulation utilise le CPU.",
-    "dismiss": "Fermer",
-    "zoom": "Zoom du spectre",
-    "zoom1": "×1",
-    "zoom2": "×2",
-    "zoom4": "×4",
-    "zoom8": "×8",
-    "resolution256": "256²",
-    "resolution512": "512²",
-    "resolution1024": "1024²",
-    "tooSlow": "Le GPU est trop lent sur cet appareil. La simulation utilise le processeur.",
-    "zoom16": "×16",
-    "zoom32": "×32",
-    "zoomHelp": "Choisissez le cadrage du spectre de Fourier.",
-    "backendHelp": "Choisissez comment exécuter les calculs de Fourier.",
-    "resolutionHelp": "Choisissez le nombre d’échantillons par côté de la grille.",
-    "keyboardHelp": "Dans les préférences, ouvrez Simulation pour choisir le moteur de calcul ou la résolution de la grille. Utilisez les flèches dans chaque groupe.",
-    "zoomKeyboardHelp": "Dans le zoom du spectre, utilisez les flèches pour modifier le cadrage.",
-    "dismissHelp": "Masquez ce message pour le reste de la session.",
-    "backendAndResolution": "Calcul et grille dans les préférences",
-    "keyboardHelpHeading": "Affichage et calcul"
-  },
   "common": {
     "object": "Objet",
     "exposure": "Plage log. (dB)",
@@ -251,5 +160,96 @@
     "incoherentCutoff": "2ν꜀ = {{value}} cycles/µm",
     "period": "Période limite optique · {{value}} µm",
     "incoherentNote": "À la mise au point, les bords sans éclairage cohérent n’ont pas d’oscillations et les barres fines perdent du contraste près de la coupure."
+  },
+  "a11y": {
+    "spatialFrequencies": {
+      "screenSummary": {
+        "playArea": "L’objet se trouve à gauche. Son spectre de Fourier centré et les poignées sont à droite.",
+        "controlArea": "Choisissez un motif. Activez jusqu’à trois réseaux et réglez le réseau sélectionné ou la plage logarithmique du spectre.",
+        "interactionHint": "Éloignez une poignée de fréquence du centre pour raccourcir la période du réseau."
+      },
+      "currentDetails": "Réseaux actifs : {{count}}. {{readouts}} Les axes du spectre vont jusqu’à plus ou moins {{limit}} cycles par échantillon.",
+      "barsDetails": "Les bandes en créneau se répètent tous les {{period}} échantillons. Les quatre premières amplitudes relatives non nulles valent 1, un tiers, un cinquième et un septième.",
+      "handle": "Poignée de fréquence pour {{readout}}",
+      "handleHelp": "Déplacez avec les flèches ou W, A, S, D. Maintenez Maj pour un réglage plus fin.",
+      "handleHelpHeading": "Déplacer les poignées de fréquence des trois réseaux"
+    },
+    "fourierTransform": {
+      "screenSummary": {
+        "playArea": "Le schéma montre une onde plane, une ouverture, une lentille et le plan focal arrière. En dessous figurent l’ouverture et sa figure de diffraction avec une coupe centrale.",
+        "controlArea": "Choisissez une ouverture et ses dimensions. Réglez la longueur d’onde, la distance focale et le champ dans le plan focal, cadrez la figure ou ouvrez la comparaison par échange de phase.",
+        "interactionHint": "Essayez de rétrécir l’ouverture pour élargir la figure, ou échangez les phases de deux objets et comparez leurs reconstructions."
+      },
+      "currentDetails": "Ouverture : {{aperture}}. {{dimensions}} Longueur d’onde de {{wavelength}} nanomètres. Distance focale de {{focalLength}} millimètres. Pas de {{pitch}} micromètres. L’image focale couvre {{span}} millimètres.",
+      "swapDetails": "L’objet A est {{a}} et l’objet B est {{b}}. Chaque reconstruction conserve l’amplitude de Fourier d’un objet et utilise la phase de l’autre."
+    },
+    "spatialFiltering": {
+      "screenSummary": {
+        "playArea": "De gauche à droite se trouvent l’objet, le plan de Fourier avec un masque et l’image reconstruite à l’endroit.",
+        "controlArea": "Choisissez un objet, un filtre ou un préréglage. Réglez le masque avec les curseurs ou les poignées, ou peignez et effacez des cases du plan de Fourier.",
+        "interactionHint": "Comparez les préréglages Contraste de phase et Fond noir avec les mêmes cellules transparentes. En contraste de phase, les cellules apparaissent plus claires ou plus sombres que leur milieu. En fond noir, elles apparaissent lumineuses sur un fond sombre."
+      },
+      "currentDetails": "Objet {{object}}. Filtre {{filter}}. Puissance transmise : {{power}} pour cent. {{effect}} {{cutoff}}",
+      "radius": "Poignée du rayon extérieur du masque",
+      "innerRadius": "Poignée du rayon intérieur du masque",
+      "slitWidth": "Poignée de la largeur de la fente",
+      "slitAngle": "Poignée de l’angle de la fente",
+      "dragHelp": "Déplacez avec les flèches. Maintenez Maj pour un déplacement plus précis.",
+      "brush": "Curseur du pinceau du masque de Fourier",
+      "brushHelp": "Déplacez avec les flèches. Appuyez sur Espace ou Entrée pour peindre ou effacer à la position du curseur.",
+      "stamp": "Peindre ou effacer à la position du curseur",
+      "filterChanged": "Filtre {{filter}} sélectionné. {{effect}}",
+      "phaseContrastOn": "Contraste de phase activé. Le point de phase décale l’ordre zéro de plus pi sur deux radians.",
+      "phaseContrastOff": "Contraste de phase désactivé.",
+      "radialCutoff": "Rayon du masque de {{radius}} cases.",
+      "bandCutoff": "Le masque laisse passer les rayons de {{inner}} à {{outer}} cases.",
+      "slitCutoff": "Largeur de fente de {{width}} cases. Sa normale est à {{angle}} degrés.",
+      "handleList": "Déplacer le rayon extérieur, le rayon intérieur, la largeur ou l’angle de la fente, ou le curseur du pinceau"
+    },
+    "fourFOpticalSystem": {
+      "screenSummary": {
+        "playArea": "Le schéma montre deux lentilles, l’iris dans le plan de Fourier et la caméra. En dessous figurent l’objet, le spectre et l’image inversée.",
+        "controlArea": "Choisissez un objet et un éclairage. Réglez les distances focales, la longueur d’onde, le diamètre de l’iris et la défocalisation de la caméra.",
+        "interactionHint": "Fermez l’iris pour voir quelles barres de la mire de résolution disparaissent."
+      },
+      "currentDetails": "Objet {{object}}. Éclairage {{light}}. Grandissement {{magnification}}. Diamètre de l’iris : {{diameter}} millimètres. Défocalisation : {{defocus}} millimètres. Coupure : {{cutoff}} cycles par micromètre.",
+      "iris": "Poignée de l’ouverture de l’iris",
+      "irisHelp": "Déplacez vers le haut pour ouvrir l’iris ou vers le bas pour le fermer. Maintenez Maj pour un déplacement plus précis.",
+      "finestPassed": "Le groupe de bandes le plus fin se trouve dans la bande passante optique.",
+      "finestBlocked": "Le groupe de bandes le plus fin dépasse la fréquence de coupure optique.",
+      "illuminationHelp": "Choisissez un éclairage cohérent ou incohérent avec les flèches."
+    }
+  },
+  "preferences": {
+    "title": "Simulation",
+    "backend": "Moteur de calcul",
+    "resolution": "Résolution de la grille",
+    "automatic": "Automatique",
+    "gpu": "GPU",
+    "cpu": "CPU",
+    "fallback": "CPU de secours",
+    "badge": "{{backend}} · {{size}}²",
+    "badgeA11y": "Moteur de calcul {{backend}}, grille de {{size}} par {{size}} échantillons.",
+    "unavailable": "WebGPU est indisponible. La simulation utilise le CPU.",
+    "dismiss": "Fermer",
+    "zoom": "Zoom du spectre",
+    "zoom1": "×1",
+    "zoom2": "×2",
+    "zoom4": "×4",
+    "zoom8": "×8",
+    "resolution256": "256²",
+    "resolution512": "512²",
+    "resolution1024": "1024²",
+    "tooSlow": "Le GPU est trop lent sur cet appareil. La simulation utilise le processeur.",
+    "zoom16": "×16",
+    "zoom32": "×32",
+    "zoomHelp": "Choisissez le cadrage du spectre de Fourier.",
+    "backendHelp": "Choisissez comment exécuter les calculs de Fourier.",
+    "resolutionHelp": "Choisissez le nombre d’échantillons par côté de la grille.",
+    "keyboardHelp": "Dans les préférences, ouvrez Simulation pour choisir le moteur de calcul ou la résolution de la grille. Utilisez les flèches dans chaque groupe.",
+    "zoomKeyboardHelp": "Dans le zoom du spectre, utilisez les flèches pour modifier le cadrage.",
+    "dismissHelp": "Masquez ce message pour le reste de la session.",
+    "backendAndResolution": "Calcul et grille dans les préférences",
+    "keyboardHelpHeading": "Affichage et calcul"
   }
 }

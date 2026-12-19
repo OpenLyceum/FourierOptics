@@ -130,7 +130,7 @@ export class StringManager {
     return stringProperties.fourF;
   }
 
-  public getFilterCaptions() {
+  public getFilterCaptionStrings() {
     return stringProperties.filterCaptions;
   }
 
@@ -152,6 +152,11 @@ export class StringManager {
   /** Accessibility strings for the 4f Optical System screen. */
   public getFourFOpticalSystemA11yStrings() {
     return stringProperties.a11y.fourFOpticalSystem;
+  }
+
+  /** Accessibility strings for every screen, one group per screen key. */
+  public getA11yStrings() {
+    return stringProperties.a11y;
   }
 
   /**
