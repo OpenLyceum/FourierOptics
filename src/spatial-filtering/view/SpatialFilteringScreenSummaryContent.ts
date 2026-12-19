@@ -12,7 +12,7 @@ export class SpatialFilteringScreenSummaryContent extends ScreenSummaryContent {
     const a11y = manager.getSpatialFilteringA11yStrings();
     const objects = manager.getImagingObjectStrings();
     const filters = manager.getFilterStrings();
-    const captions = manager.getFilterCaptions();
+    const captions = manager.getFilterCaptionStrings();
     const details = DerivedProperty.deriveAny(
       [
         model.objectProperty,

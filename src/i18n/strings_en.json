@@ -6,97 +6,6 @@
     "spatialFiltering": "Spatial Filtering",
     "fourFOpticalSystem": "4f Optical System"
   },
-  "a11y": {
-    "spatialFrequencies": {
-      "screenSummary": {
-        "playArea": "The object is on the left. Its centered Fourier spectrum and frequency handles are on the right.",
-        "controlArea": "Choose a pattern. Enable up to three gratings and adjust the selected grating or the spectrum’s log range.",
-        "interactionHint": "Move a frequency handle farther from the center to shorten the grating period."
-      },
-      "currentDetails": "Enabled gratings: {{count}}. {{readouts}} Spectrum axes extend to plus or minus {{limit}} cycles per sample.",
-      "barsDetails": "Square-wave bars repeat every {{period}} samples. The first four nonzero relative amplitudes are 1, one third, one fifth and one seventh.",
-      "handle": "Frequency handle for {{readout}}",
-      "handleHelp": "Move with the arrow keys or W, A, S, D. Hold Shift for finer movement.",
-      "handleHelpHeading": "Move the three grating frequency handles"
-    },
-    "fourierTransform": {
-      "screenSummary": {
-        "playArea": "The diagram shows a plane wave, aperture, lens, and back focal plane. Below are the aperture and its diffraction pattern with a centerline profile.",
-        "controlArea": "Choose an aperture and its dimensions. Adjust the wavelength, focal length and focal-plane field of view, fit the pattern, or open the phase swap comparison.",
-        "interactionHint": "Try narrowing the opening to spread the pattern, or swap the phase of two objects and compare their reconstructions."
-      },
-      "currentDetails": "Aperture: {{aperture}}. {{dimensions}} Wavelength {{wavelength}} nanometers. Focal length {{focalLength}} millimeters. Grid pitch {{pitch}} micrometers. The focal image spans {{span}} millimeters.",
-      "swapDetails": "Object A is {{a}} and object B is {{b}}. Each reconstruction keeps one object’s Fourier amplitude and uses the other’s phase."
-    },
-    "spatialFiltering": {
-      "screenSummary": {
-        "playArea": "From left to right are the object, the Fourier plane with a mask, and the upright reconstruction.",
-        "controlArea": "Choose an object, filter, or preset. Adjust mask values with the sliders or handles, or paint and erase bins in the Fourier plane.",
-        "interactionHint": "Compare Phase contrast and Dark field with the same transparent cells. Phase contrast makes cells lighter or darker than their surroundings. Dark field shows bright cells on a dark background."
-      },
-      "currentDetails": "Object {{object}}. Filter {{filter}}. Transmitted power {{power}} percent. {{effect}} {{cutoff}}",
-      "radius": "Outer mask radius handle",
-      "innerRadius": "Inner mask radius handle",
-      "slitWidth": "Slit width handle",
-      "slitAngle": "Slit angle handle",
-      "dragHelp": "Move with the arrow keys. Hold Shift for finer movement.",
-      "brush": "Fourier mask brush cursor",
-      "brushHelp": "Move with the arrow keys. Press Space or Enter to paint or erase at the cursor.",
-      "stamp": "Paint or erase at cursor",
-      "filterChanged": "{{filter}} selected. {{effect}}",
-      "phaseContrastOn": "Phase contrast on. The phase dot shifts the zero order by plus pi over two radians.",
-      "phaseContrastOff": "Phase contrast off.",
-      "radialCutoff": "Mask radius {{radius}} bins.",
-      "bandCutoff": "The mask passes radii from {{inner}} to {{outer}} bins.",
-      "slitCutoff": "Slit width {{width}} bins. Its normal is at {{angle}} degrees.",
-      "handleList": "Move the outer radius, inner radius, slit width, slit angle or brush cursor"
-    },
-    "fourFOpticalSystem": {
-      "screenSummary": {
-        "playArea": "The diagram shows two lenses, the Fourier-plane iris, and the camera. Below are the object, spectrum, and inverted camera image.",
-        "controlArea": "Choose an object and illumination. Set the focal lengths, wavelength, iris diameter, and camera defocus.",
-        "interactionHint": "Close the iris to see which bars disappear from the resolution target."
-      },
-      "currentDetails": "Object {{object}}. Illumination {{light}}. Magnification {{magnification}}. Iris diameter {{diameter}} millimeters. Defocus {{defocus}} millimeters. Cutoff {{cutoff}} cycles per micrometer.",
-      "iris": "Iris aperture handle",
-      "irisHelp": "Move up to open the iris or down to close it. Hold Shift for finer movement.",
-      "finestPassed": "The finest bar group is within the optical cutoff.",
-      "finestBlocked": "The finest bar group is beyond the optical cutoff.",
-      "illuminationHelp": "Choose coherent or incoherent illumination using the arrow keys."
-    }
-  },
-  "preferences": {
-    "title": "Simulation",
-    "backend": "Compute backend",
-    "resolution": "Grid resolution",
-    "automatic": "Automatic",
-    "gpu": "GPU",
-    "cpu": "CPU",
-    "fallback": "CPU fallback",
-    "badge": "{{backend}} · {{size}}²",
-    "badgeA11y": "Compute backend {{backend}}, grid {{size}} by {{size}} samples.",
-    "unavailable": "WebGPU is unavailable. The simulation is running on the CPU.",
-    "dismiss": "Dismiss",
-    "zoom": "Spectrum zoom",
-    "zoom1": "×1",
-    "zoom2": "×2",
-    "zoom4": "×4",
-    "zoom8": "×8",
-    "resolution256": "256²",
-    "resolution512": "512²",
-    "resolution1024": "1024²",
-    "tooSlow": "GPU too slow on this device. The simulation is running on the CPU.",
-    "zoom16": "×16",
-    "zoom32": "×32",
-    "zoomHelp": "Choose how tightly to crop the Fourier spectrum.",
-    "backendHelp": "Choose how Fourier calculations run.",
-    "resolutionHelp": "Choose the number of samples along each side of the grid.",
-    "keyboardHelp": "In Preferences, open Simulation to change the compute backend or grid resolution. Use the arrow keys within each group.",
-    "zoomKeyboardHelp": "Use the arrow keys in Spectrum zoom to change the crop.",
-    "dismissHelp": "Hide this message for the rest of this session.",
-    "backendAndResolution": "Backend and grid in Preferences",
-    "keyboardHelpHeading": "Display and computation"
-  },
   "common": {
     "object": "Object",
     "exposure": "Log range (dB)",
@@ -251,5 +160,96 @@
     "incoherentCutoff": "2ν꜀ = {{value}} cycles/µm",
     "period": "Optical limiting period · {{value}} µm",
     "incoherentNote": "In focus, incoherent edges have no ringing and fine bars lose contrast near cutoff."
+  },
+  "a11y": {
+    "spatialFrequencies": {
+      "screenSummary": {
+        "playArea": "The object is on the left. Its centered Fourier spectrum and frequency handles are on the right.",
+        "controlArea": "Choose a pattern. Enable up to three gratings and adjust the selected grating or the spectrum’s log range.",
+        "interactionHint": "Move a frequency handle farther from the center to shorten the grating period."
+      },
+      "currentDetails": "Enabled gratings: {{count}}. {{readouts}} Spectrum axes extend to plus or minus {{limit}} cycles per sample.",
+      "barsDetails": "Square-wave bars repeat every {{period}} samples. The first four nonzero relative amplitudes are 1, one third, one fifth and one seventh.",
+      "handle": "Frequency handle for {{readout}}",
+      "handleHelp": "Move with the arrow keys or W, A, S, D. Hold Shift for finer movement.",
+      "handleHelpHeading": "Move the three grating frequency handles"
+    },
+    "fourierTransform": {
+      "screenSummary": {
+        "playArea": "The diagram shows a plane wave, aperture, lens, and back focal plane. Below are the aperture and its diffraction pattern with a centerline profile.",
+        "controlArea": "Choose an aperture and its dimensions. Adjust the wavelength, focal length and focal-plane field of view, fit the pattern, or open the phase swap comparison.",
+        "interactionHint": "Try narrowing the opening to spread the pattern, or swap the phase of two objects and compare their reconstructions."
+      },
+      "currentDetails": "Aperture: {{aperture}}. {{dimensions}} Wavelength {{wavelength}} nanometers. Focal length {{focalLength}} millimeters. Grid pitch {{pitch}} micrometers. The focal image spans {{span}} millimeters.",
+      "swapDetails": "Object A is {{a}} and object B is {{b}}. Each reconstruction keeps one object’s Fourier amplitude and uses the other’s phase."
+    },
+    "spatialFiltering": {
+      "screenSummary": {
+        "playArea": "From left to right are the object, the Fourier plane with a mask, and the upright reconstruction.",
+        "controlArea": "Choose an object, filter, or preset. Adjust mask values with the sliders or handles, or paint and erase bins in the Fourier plane.",
+        "interactionHint": "Compare Phase contrast and Dark field with the same transparent cells. Phase contrast makes cells lighter or darker than their surroundings. Dark field shows bright cells on a dark background."
+      },
+      "currentDetails": "Object {{object}}. Filter {{filter}}. Transmitted power {{power}} percent. {{effect}} {{cutoff}}",
+      "radius": "Outer mask radius handle",
+      "innerRadius": "Inner mask radius handle",
+      "slitWidth": "Slit width handle",
+      "slitAngle": "Slit angle handle",
+      "dragHelp": "Move with the arrow keys. Hold Shift for finer movement.",
+      "brush": "Fourier mask brush cursor",
+      "brushHelp": "Move with the arrow keys. Press Space or Enter to paint or erase at the cursor.",
+      "stamp": "Paint or erase at cursor",
+      "filterChanged": "{{filter}} selected. {{effect}}",
+      "phaseContrastOn": "Phase contrast on. The phase dot shifts the zero order by plus pi over two radians.",
+      "phaseContrastOff": "Phase contrast off.",
+      "radialCutoff": "Mask radius {{radius}} bins.",
+      "bandCutoff": "The mask passes radii from {{inner}} to {{outer}} bins.",
+      "slitCutoff": "Slit width {{width}} bins. Its normal is at {{angle}} degrees.",
+      "handleList": "Move the outer radius, inner radius, slit width, slit angle or brush cursor"
+    },
+    "fourFOpticalSystem": {
+      "screenSummary": {
+        "playArea": "The diagram shows two lenses, the Fourier-plane iris, and the camera. Below are the object, spectrum, and inverted camera image.",
+        "controlArea": "Choose an object and illumination. Set the focal lengths, wavelength, iris diameter, and camera defocus.",
+        "interactionHint": "Close the iris to see which bars disappear from the resolution target."
+      },
+      "currentDetails": "Object {{object}}. Illumination {{light}}. Magnification {{magnification}}. Iris diameter {{diameter}} millimeters. Defocus {{defocus}} millimeters. Cutoff {{cutoff}} cycles per micrometer.",
+      "iris": "Iris aperture handle",
+      "irisHelp": "Move up to open the iris or down to close it. Hold Shift for finer movement.",
+      "finestPassed": "The finest bar group is within the optical cutoff.",
+      "finestBlocked": "The finest bar group is beyond the optical cutoff.",
+      "illuminationHelp": "Choose coherent or incoherent illumination using the arrow keys."
+    }
+  },
+  "preferences": {
+    "title": "Simulation",
+    "backend": "Compute backend",
+    "resolution": "Grid resolution",
+    "automatic": "Automatic",
+    "gpu": "GPU",
+    "cpu": "CPU",
+    "fallback": "CPU fallback",
+    "badge": "{{backend}} · {{size}}²",
+    "badgeA11y": "Compute backend {{backend}}, grid {{size}} by {{size}} samples.",
+    "unavailable": "WebGPU is unavailable. The simulation is running on the CPU.",
+    "dismiss": "Dismiss",
+    "zoom": "Spectrum zoom",
+    "zoom1": "×1",
+    "zoom2": "×2",
+    "zoom4": "×4",
+    "zoom8": "×8",
+    "resolution256": "256²",
+    "resolution512": "512²",
+    "resolution1024": "1024²",
+    "tooSlow": "GPU too slow on this device. The simulation is running on the CPU.",
+    "zoom16": "×16",
+    "zoom32": "×32",
+    "zoomHelp": "Choose how tightly to crop the Fourier spectrum.",
+    "backendHelp": "Choose how Fourier calculations run.",
+    "resolutionHelp": "Choose the number of samples along each side of the grid.",
+    "keyboardHelp": "In Preferences, open Simulation to change the compute backend or grid resolution. Use the arrow keys within each group.",
+    "zoomKeyboardHelp": "Use the arrow keys in Spectrum zoom to change the crop.",
+    "dismissHelp": "Hide this message for the rest of this session.",
+    "backendAndResolution": "Backend and grid in Preferences",
+    "keyboardHelpHeading": "Display and computation"
   }
 }
