@@ -1,6 +1,6 @@
-# Implementation notes — Fourier Optics
+# Fourier Optics — Implementation Notes
 
-The four screen models own optical parameters and sampled inputs. The views schedule computation, render fields through `FieldImageNode`, and expose accessible controls and summaries. Numerical conventions and units are documented in [Model](model.md).
+Notes for maintainers. The four screen models own optical parameters and sampled inputs. The views schedule computation, render fields through `FieldImageNode`, and expose accessible controls and summaries. Numerical conventions and units are documented in [model.md](model.md).
 
 ## Architecture
 
@@ -12,6 +12,28 @@ Screens live in four concept-named folders under `src/`:
 - `src/four-f-optical-system/` — `FourFOpticalSystemScreen`, `FourFOpticalSystemModel`, `FourFOpticalSystemScreenView`
 
 Shared optical code sits in `src/common/model/` (pure math: `ComplexField.ts`, `fft2d.ts`, `apertures.ts`, `imagingObjects.ts`, `masks.ts`, `opticalSystem.ts`), backend contracts and solvers in `src/common/fourier/` (`FourierEngine.ts`, `FourierScreenModel.ts`, `createFourierEngine.ts`, `shouldDemoteGpu.ts`, `cpu/`, `gpu/`), and shared UI helpers in `src/common/view/` (`FieldImageNode.ts`, `FrameRecomputeScheduler.ts`, `LensSchematicNode.ts`, `MaskEditorNode.ts`, `spectrumZoom.ts`, `spectralColor.ts`). Constants and profile colours live in `src/FourierOpticsConstants.ts` and `src/FourierOpticsColors.ts`.
+
+## Key design decisions
+
+- **Backend-neutral operations.** Screen models describe work as `FourierOperations` inside a
+  `FourierEngine.submit(encode)` callback and never touch WGSL or buffers. `CpuFourierEngine` is the
+  reference implementation; `WebGpuFourierEngine` must match it (checked in Chromium by
+  `tests/browser/webgpu.spec.ts`). A new optical operation needs both.
+- **Latest revision wins.** `FrameRecomputeScheduler` keeps one submission in flight per screen and
+  paints only a result whose revision is still current, so a slow GPU readback can never overwrite
+  a newer frame.
+- **Automatic mode protects slow machines.** Fallback adapters are skipped, and a median above
+  30 ms over the first eight GPU submissions (`shouldDemoteGpu.ts`) demotes every screen to the
+  256² CPU engine. Explicit `?backend=gpu` bypasses both guards so GPU problems stay reproducible.
+- **Field of view per screen.** Spatial Filtering scales its objects by N/256
+  (`imagingObjects.ts`) so a mask in bins means the same thing on every grid; the 4f screen keeps
+  the 10 µm pitch so a larger grid widens the field. Painted masks are stored in normalized
+  frequency coordinates so they survive grid changes.
+- **Whole-cycle gratings.** Spatial Frequencies rounds each period and angle so the grating fills
+  exactly one conjugate pair of bins; the readouts show the rounded values rather than the slider
+  values.
+- **Computed colours.** `spectralColor.ts` and `FieldImageNode.ts` compute wavelength tints, phase
+  hues and brightness from the field; only UI chrome uses `FourierOpticsColors.ts`.
 
 ## Preferences and query parameters
 
@@ -55,8 +77,21 @@ spans ±0.2 rad, and the view colours the CPU-resident object raster on either b
 
 `?timing` logs median completed-frame time after the first frame, including display conversion, GPU readback and canvas update. It uses up to 60 recent samples per screen, backend, grid and illumination mode. Spatial Filtering uses coherent illumination. The 4f screen supports both coherent and incoherent measurements.
 
+## Accessibility
+
+Each screen has a live `ScreenSummaryContent` and its own keyboard help built from
+`opticsKeyboardHelp()` (`OpticsKeyboardHelp.ts`). Draggable targets (frequency handles, mask and
+iris handles, the brush) use Scenery keyboard drag listeners via `OpticsDragHandle.ts`, and the
+brush stamp shares its key binding with the help dialog. Frequency handles announce their readout
+through an `Utterance`; filter changes, phase-contrast state and crossings of the finest bar
+cutoff queue contextual responses.
+
 ## Disposal and testing
 
 Each screen model extends `FourierScreenModel`, whose `dispose()` disposes the active `FourierEngine`, its derived `sizeProperty`, and the shared preference multilink. `tests/memory-leak.test.ts` checks disposal and garbage collection of `CpuFourierEngine`, `FieldImageNode`, `FrameRecomputeScheduler`, `FrequencyHandleNode`, all four screen models, and subtree cleanup for `LensSchematicNode`, `MaskEditorNode`, and the screen summaries. Because Vitest (`happy-dom`) cannot provide a `GPUDevice`, WebGPU parity and CPU fallback are exercised in Chromium via `npm run test:browser` (`playwright.browser.config.ts`, `tests/browser/webgpu.spec.ts`, `tests/browser/cpu-fallback.spec.ts`).
 
-The full check suite (requiring Node >= 26) also includes unit tests (`npm test`), pointer/keyboard fuzz (`npm run test:fuzz:quick`), headless and browser soak suites (`npm run test:soak`), dependency-boundary checks (`npm run check:architecture`, `npm run test:architecture`), and unused-code checks (`npm run check:unused`).
+Unit tests mirror `src/`: the CPU engine and its OTF cache (`tests/common/fourier/cpu/`), backend
+selection and GPU demotion (`tests/common/fourier/`), FFT conventions and rasterization
+(`tests/common/model/`), the scheduler and spectrum zoom (`tests/common/view/`), and one model test
+per screen folder. Fuzz (`npm run test:fuzz:quick`) and the soak suites (`npm run test:soak`) run as
+in the rest of the fleet.
