@@ -11,6 +11,7 @@
     "education",
     "pwa"
   ],
+  "homepage": "https://openlyceum.github.io/FourierOptics",
   "repository": {
     "type": "git",
     "url": "https://github.com/OpenLyceum/FourierOptics.git"

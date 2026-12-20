@@ -68,7 +68,7 @@ bar cutoff queue contextual screen-reader responses.
 
 ## Compliance carve-outs
 
-None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
+- `test:browser`: runs `playwright.browser.config.ts` (one Chromium project per WebGPU launch-flag set) instead of the fleet `--project=chromium tests/browser`, so GPU parity and the WebGPU-disabled fallback both run.
 
 ## Design decisions
 
