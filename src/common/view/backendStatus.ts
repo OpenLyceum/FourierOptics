@@ -1,11 +1,10 @@
 import { DerivedProperty, Multilink, PatternStringProperty } from "scenerystack/axon";
-import type { Bounds2 } from "scenerystack/dot";
 import { StringUtils } from "scenerystack/phetcommon";
-import { HBox, VBox } from "scenerystack/scenery";
+import { HBox, Node, PDOMUtils, type Text } from "scenerystack/scenery";
 import { PhetFont } from "scenerystack/scenery-phet";
 import { RectangularPushButton } from "scenerystack/sun";
 import Colors from "../../FourierOpticsColors.js";
-import { OPTICS_LAYOUT as L, SCREEN_VIEW_MARGIN } from "../../FourierOpticsConstants.js";
+import { OPTICS_LAYOUT as L } from "../../FourierOpticsConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import { FLAT_PANEL_PUSH_BUTTON_OPTIONS } from "../FourierOpticsButtonOptions.js";
 import { FourierOpticsPanel } from "../FourierOpticsPanel.js";
@@ -32,7 +31,10 @@ export function backendDescription(model: FourierScreenModel) {
   );
 }
 
-export function backendStatus(model: FourierScreenModel, bounds: Bounds2): VBox {
+export type BackendStatus = { node: Node; badge: Text; notice: Node | undefined };
+
+/** The backend badge and the dismissible fallback notice, positioned by layoutScreen(). */
+export function backendStatus(model: FourierScreenModel): BackendStatus {
   const strings = StringManager.getInstance().getPreferences();
   const info = model.engineInfoProperty;
   const backendProperty = new DerivedProperty(
@@ -45,13 +47,26 @@ export function backendStatus(model: FourierScreenModel, bounds: Bounds2): VBox 
     size: sizeProperty,
   });
   const badge = label(badgeText, { font: new PhetFont(L.smallFontSize) });
-  const children = [badge] as (typeof badge | FourierOpticsPanel)[];
+  let notice: Node | undefined;
   const dismissed = model.preferences?.noticeDismissedProperty;
   if (dismissed) {
     const reasonProperty = new DerivedProperty(
       [info, strings.unavailableStringProperty, strings.tooSlowStringProperty],
       (value, unavailable, tooSlow) => (value.gpuTooSlow ? tooSlow : unavailable),
     );
+    const dismissButton = new RectangularPushButton({
+      ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
+      accessibleName: strings.dismissStringProperty,
+      accessibleHelpText: strings.dismissHelpStringProperty,
+      content: label(strings.dismissStringProperty, { fill: Colors.controlSurfaceTextColorProperty }),
+      listener: () => {
+        // Hiding the focused button would drop keyboard focus, so pass it to the next control.
+        if (dismissButton.focused) {
+          PDOMUtils.getNextFocusable().focus();
+        }
+        dismissed.value = true;
+      },
+    });
     const note = new FourierOpticsPanel(
       new HBox({
         spacing: L.smallGap,
@@ -61,15 +76,7 @@ export function backendStatus(model: FourierScreenModel, bounds: Bounds2): VBox 
             innerContent: reasonProperty,
             font: new PhetFont(L.smallFontSize),
           }),
-          new RectangularPushButton({
-            ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,
-            accessibleName: strings.dismissStringProperty,
-            accessibleHelpText: strings.dismissHelpStringProperty,
-            content: label(strings.dismissStringProperty, { fill: Colors.controlSurfaceTextColorProperty }),
-            listener: () => {
-              dismissed.value = true;
-            },
-          }),
+          dismissButton,
         ],
       }),
     );
@@ -80,19 +87,12 @@ export function backendStatus(model: FourierScreenModel, bounds: Bounds2): VBox 
       visibility.dispose();
       reasonProperty.dispose();
     });
-    children.unshift(note);
+    notice = note;
   }
-  const status = new VBox({
-    align: "left",
-    spacing: L.smallGap,
-    children,
-    left: bounds.minX + SCREEN_VIEW_MARGIN,
-    bottom: bounds.maxY - SCREEN_VIEW_MARGIN,
-  });
   badge.disposeEmitter.addListener(() => {
     badgeText.dispose();
     sizeProperty.dispose();
     backendProperty.dispose();
   });
-  return status;
+  return { node: new Node({ children: notice ? [notice, badge] : [badge] }), badge, notice };
 }

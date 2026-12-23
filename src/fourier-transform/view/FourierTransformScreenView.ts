@@ -17,6 +17,7 @@ import { checkbox, combo, heading, label, numberControl } from "../../common/vie
 import { FieldImageNode } from "../../common/view/FieldImageNode.js";
 import { FrameRecomputeScheduler } from "../../common/view/FrameRecomputeScheduler.js";
 import { LensSchematicNode } from "../../common/view/LensSchematicNode.js";
+import { layoutScreen } from "../../common/view/screenLayout.js";
 import Colors from "../../FourierOpticsColors.js";
 import {
   FOCAL_VIEW_MM,
@@ -45,7 +46,7 @@ export class FourierTransformScreenView extends ScreenView {
     const common = manager.getCommonStrings();
     const fieldSize = L.fieldSize;
     const apertureImage = new FieldImageNode(fieldSize);
-    const focalImage = new FieldImageNode(fieldSize, true);
+    const focalImage = new FieldImageNode(fieldSize, "peak", true);
     const focalHeadingProperty = new DerivedProperty(
       [
         model.logProperty,
@@ -81,6 +82,12 @@ export class FourierTransformScreenView extends ScreenView {
           value: toFixed((crop * model.pitchUm * L.scaleBarWidth) / fieldSize, 0),
         }),
     );
+    const gratingPeriodTextProperty = new DerivedProperty(
+      [model.gratingPeriodProperty, strings.gratingPeriodStringProperty],
+      (period, pattern) => StringUtils.fillIn(pattern, { period: toFixed(period, 1) }),
+    );
+    const gratingPeriod = label(gratingPeriodTextProperty, { maxWidth: fieldSize });
+    gratingPeriod.disposeEmitter.addListener(() => gratingPeriodTextProperty.dispose());
     const scaleBar = createScaleBar(barLabelProperty);
     const apertureScaleBar = createScaleBar(apertureBarLabelProperty);
 
@@ -116,6 +123,7 @@ export class FourierTransformScreenView extends ScreenView {
                 heading(strings.apertureStringProperty, fieldSize),
                 apertureImage,
                 apertureScaleBar,
+                gratingPeriod,
                 label(strings.narrowerStringProperty, { maxWidth: fieldSize }),
               ],
             }),
@@ -166,6 +174,8 @@ export class FourierTransformScreenView extends ScreenView {
           dimensionStrings[`${key}StringProperty`],
           property,
           key === "innerRatio" ? 1 : model.pitchUm,
+          common.sliderHelpStringProperty,
+          key === "thickness" ? model.thicknessRangeProperty : undefined,
         ),
       };
     });
@@ -236,15 +246,14 @@ export class FourierTransformScreenView extends ScreenView {
       align: "top",
       spacing: L.gap * 3,
       children: [playArea, panel],
-      centerX: this.layoutBounds.centerX,
-      top: this.layoutBounds.minY + SCREEN_VIEW_MARGIN,
     });
-    const status = backendStatus(model, this.layoutBounds);
+    const status = backendStatus(model);
     const content = new Node({
-      children: [interfaceRow, reset, popupLayer, status],
-      pdomOrder: [status, panel, reset],
+      children: [interfaceRow, reset, popupLayer, status.node],
+      pdomOrder: [status.node, panel, reset],
     });
     this.addChild(content);
+    layoutScreen(interfaceRow, status, this.layoutBounds);
 
     const visibility = Multilink.multilink(
       [model.swapProperty, model.apertureProperty, model.logProperty, model.phaseProperty],
@@ -256,6 +265,7 @@ export class FourierTransformScreenView extends ScreenView {
         log.enabled = !isPhase;
         tint.enabled = !isPhase;
         exposure.visible = isLog && !isPhase;
+        gratingPeriod.visible = kind === "grating";
         const keys: readonly string[] = APERTURE_DIMENSIONS[kind];
         for (const { key, node } of dimensionControls) {
           node.visible = keys.includes(key);

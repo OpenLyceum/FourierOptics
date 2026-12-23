@@ -12,6 +12,7 @@ import { backendStatus } from "../../common/view/backendStatus.js";
 import { checkbox, combo, heading, label, numberControl } from "../../common/view/controls.js";
 import { FieldImageNode } from "../../common/view/FieldImageNode.js";
 import { FrameRecomputeScheduler } from "../../common/view/FrameRecomputeScheduler.js";
+import { layoutScreen } from "../../common/view/screenLayout.js";
 import { zoomCrop } from "../../common/view/spectrumZoom.js";
 import Colors from "../../FourierOpticsColors.js";
 import { OPTICS_LAYOUT as L, SCREEN_VIEW_MARGIN } from "../../FourierOpticsConstants.js";
@@ -19,6 +20,7 @@ import { StringManager } from "../../i18n/StringManager.js";
 import type { SpatialFrequenciesModel } from "../model/SpatialFrequenciesModel.js";
 import { FrequencyHandleNode } from "./FrequencyHandleNode.js";
 import {
+  createContrastNote,
   createGratingReadout,
   SpatialFrequenciesScreenSummaryContent,
 } from "./SpatialFrequenciesScreenSummaryContent.js";
@@ -53,7 +55,7 @@ export class SpatialFrequenciesScreenView extends ScreenView {
       binWidth / model.frequencyStep,
     );
     const objectImage = new FieldImageNode(fieldSize);
-    const spectrumImage = new FieldImageNode(fieldSize);
+    const spectrumImage = new FieldImageNode(fieldSize, "peak");
     const axes = new Path(
       new Shape()
         .moveTo(0, centre)
@@ -128,7 +130,14 @@ export class SpatialFrequenciesScreenView extends ScreenView {
       maxWidth: fieldSize * 2,
       tagName: "p",
     });
-    const readoutList = new VBox({ align: "left", spacing: L.smallGap, children: [...rows, gridNote] });
+    const contrastNoteProperty = createContrastNote(model);
+    const contrastNote = label(contrastNoteProperty, {
+      font: new PhetFont(L.smallFontSize),
+      maxWidth: fieldSize * 2,
+      tagName: "p",
+    });
+    contrastNote.disposeEmitter.addListener(() => contrastNoteProperty.dispose());
+    const readoutList = new VBox({ align: "left", spacing: L.smallGap, children: [...rows, gridNote, contrastNote] });
     const harmonics = createHarmonicsChart(model);
     const playArea = new VBox({
       align: "left",
@@ -197,15 +206,14 @@ export class SpatialFrequenciesScreenView extends ScreenView {
       align: "top",
       spacing: L.gap * 3,
       children: [playArea, panel],
-      centerX: this.layoutBounds.centerX,
-      top: this.layoutBounds.minY + SCREEN_VIEW_MARGIN,
     });
-    const status = backendStatus(model, this.layoutBounds);
+    const status = backendStatus(model);
     const content = new Node({
-      children: [interfaceRow, reset, popupLayer, status],
-      pdomOrder: [status, panel, ...handles, reset],
+      children: [interfaceRow, reset, popupLayer, status.node],
+      pdomOrder: [status.node, panel, ...handles, reset],
     });
     this.addChild(content);
+    layoutScreen(interfaceRow, status, this.layoutBounds);
 
     const visibility = Multilink.multilinkAny(
       [model.barsProperty, model.selectedGratingProperty, ...model.gratings.map((grating) => grating.enabledProperty)],

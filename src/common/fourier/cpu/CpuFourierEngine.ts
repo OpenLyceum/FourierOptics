@@ -1,4 +1,4 @@
-// biome-ignore-all lint/style/noNonNullAssertion: Internal array indices are bounded by the checked field, pupil and intensity sizes.
+// biome-ignore-all lint/style/noNonNullAssertion: Internal array indices are bounded by the checked field, transfer and intensity sizes.
 import { ComplexField } from "../../model/ComplexField.js";
 import { fft2d, fftshift, ifftshift } from "../../model/fft2d.js";
 import type { FourierEngine, FourierOperations, ImagingMode } from "../FourierEngine.js";
@@ -8,9 +8,6 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
   public readonly backend = "cpu";
   public readonly size: number;
   private intensitySpectrum: ComplexField | undefined;
-  private pupilKey: string | undefined;
-  private pupilCorrelation: ComplexField | undefined;
-  private otf: Float32Array | undefined;
   private disposed = false;
 
   public constructor(size: number) {
@@ -49,15 +46,14 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
     this.toImage(out, "ideal");
   }
 
-  public imageThroughSystem(
+  public filterIntensity(
     inputIntensity: Float32Array,
-    pupil: Float32Array,
+    transfer: Float32Array,
     outIntensity: Float32Array,
     mode: ImagingMode = "4f",
-    key?: string,
   ): void {
     this.checkActive();
-    this.checkTransmission(pupil);
+    this.checkTransmission(transfer);
     const size = this.size;
     const sampleCount = size * size;
     if (inputIntensity.length !== sampleCount || outIntensity.length !== sampleCount) {
@@ -72,7 +68,7 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
     }
     this.transformCentred(spectrum, false);
 
-    spectrum.multiplyByMask(this.getOtf(pupil, key));
+    spectrum.multiplyByMask(transfer);
     this.toImage(spectrum, mode);
     // Taking the real part also projects any unpaired Nyquist terms onto
     // the Hermitian component of the sampled spectrum.
@@ -177,8 +173,6 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
 
   public dispose(): void {
     this.intensitySpectrum = undefined;
-    this.pupilCorrelation = undefined;
-    this.otf = undefined;
     this.disposed = true;
   }
 
@@ -198,51 +192,6 @@ export class CpuFourierEngine implements FourierEngine, FourierOperations {
         field.data[i] = field.data[i]! / sampleCount;
       }
     }
-  }
-
-  private getOtf(pupil: Float32Array, key: string | undefined): Float32Array {
-    const size = this.size;
-    this.otf ??= new Float32Array(pupil.length);
-    const otf = this.otf;
-    if (key !== undefined && key === this.pupilKey) {
-      return otf;
-    }
-    this.pupilKey = key;
-    // Padding prevents overlap with periodic copies of the pupil at large lags.
-    this.pupilCorrelation ??= new ComplexField(2 * size);
-    const correlation = this.pupilCorrelation;
-    const data = correlation.data;
-    data.fill(0);
-    const rowLength = 2 * size;
-    for (let y = 0; y < size; y++) {
-      data.set(pupil.subarray(y * rowLength, (y + 1) * rowLength), y * 2 * rowLength);
-    }
-    fft2d(correlation);
-    for (let i = 0; i < data.length; i += 2) {
-      const real = data[i]!;
-      const imaginary = data[i + 1]!;
-      data[i] = real * real + imaginary * imaginary;
-      data[i + 1] = 0;
-    }
-    fft2d(correlation, true);
-    const dc = data[0]!;
-    if (dc === 0) {
-      otf.fill(0);
-      return otf;
-    }
-    const centre = Math.floor(size / 2);
-    const paddedSize = correlation.size;
-    for (let y = 0; y < size; y++) {
-      const lagY = (y - centre + paddedSize) % paddedSize;
-      for (let x = 0; x < size; x++) {
-        const lagX = (x - centre + paddedSize) % paddedSize;
-        const lag = 2 * (lagY * paddedSize + lagX);
-        const i = 2 * (y * size + x);
-        otf[i] = data[lag]! / dc;
-        otf[i + 1] = data[lag + 1]! / dc;
-      }
-    }
-    return otf;
   }
 
   private checkActive(): void {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ComplexField } from "../../src/common/model/ComplexField.js";
 import { APERTURE_KINDS, FourierTransformModel } from "../../src/fourier-transform/model/FourierTransformModel.js";
+import { FourierOpticsPreferencesModel } from "../../src/preferences/FourierOpticsPreferencesModel.js";
 
 describe("FourierTransformModel", () => {
   it("uses x_f = λ f ν and resets the optics, choices, and display settings", () => {
@@ -64,6 +65,48 @@ describe("FourierTransformModel", () => {
     model.fitPattern();
     expect(model.focalViewProperty.value).toBeCloseTo((0.55 * 200) / 10, 5);
     expect(model.focalCropProperty.value).toBe(model.size);
+    model.dispose();
+  });
+
+  it("gives a 50% grating the same first-order intensity at every period and grid size", () => {
+    const preferences = new FourierOpticsPreferencesModel();
+    preferences.backendProperty.value = "cpu";
+    const model = new FourierTransformModel(preferences);
+    model.apertureProperty.value = "grating";
+    for (const resolution of [256, 512] as const) {
+      preferences.resolutionProperty.value = resolution;
+      for (const period of [160, 200, 240, 320, 400, 640]) {
+        model.dimensions.period.value = period;
+        const effective = model.gratingPeriodProperty.value;
+        expect(Math.abs(effective / period - 1)).toBeLessThan(0.07);
+        model.recompute();
+        const centre = model.size / 2;
+        const cycles = (model.size * model.pitchUm) / effective;
+        expect(cycles).toBeCloseTo(Math.round(cycles), 9);
+        const amplitude = (order: number) =>
+          Math.hypot(...model.spectrum.get(centre + order * Math.round(cycles), centre));
+        // Averaging over each sample lowers the shortest period's first order slightly.
+        expect(Math.abs((amplitude(1) / amplitude(0)) ** 2 - (2 / Math.PI) ** 2)).toBeLessThan(0.012);
+      }
+    }
+    model.dispose();
+  });
+
+  it("limits the stroke and focal view controls to values that change the picture", () => {
+    const model = new FourierTransformModel();
+    model.dimensions.width.value = 100;
+    expect(model.dimensions.thickness.value).toBe(120);
+    model.apertureProperty.value = "cross";
+    expect(model.thicknessRangeProperty.value.max).toBe(100);
+    expect(model.dimensions.thickness.value).toBe(100);
+    model.wavelengthProperty.value = 750;
+    model.focalLengthProperty.value = 250;
+    model.focalViewProperty.value = model.focalViewRangeProperty.value.min;
+    const shown = model.focalCropProperty.value * model.focalStepProperty.value;
+    expect(model.focalViewProperty.value).toBeCloseTo(shown, 9);
+    model.reset();
+    expect(model.dimensions.thickness.value).toBe(120);
+    expect(model.focalViewProperty.value).toBeCloseTo(1.65);
     model.dispose();
   });
 

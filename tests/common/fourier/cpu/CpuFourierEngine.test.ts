@@ -9,6 +9,7 @@ import {
   coherentCutoff,
   focalPlaneCoordinate,
   incoherentCutoff,
+  incoherentTransfer,
   magnification,
   smallestResolvedPeriod,
   spatialFrequencyStep,
@@ -253,84 +254,70 @@ describe("physical scaling and propagation", () => {
 });
 
 describe("incoherent imaging", () => {
-  it("keeps opposite pupil edges from wrapping into a short autocorrelation lag", () => {
-    const size = 8;
-    const engine = new CpuFourierEngine(size);
-    const pupil = new ComplexField(size);
-    pupil.set(0, 4, 1);
-    pupil.set(size - 1, 4, 1);
-    const image = Float32Array.from({ length: size ** 2 }, (_, i) => 1 + Math.cos((2 * Math.PI * (i % size)) / size));
-    engine.imageThroughSystem(image, pupil.data, image, "ideal");
-    for (const value of image) {
-      expect(value).toBeCloseTo(1, 7);
-    }
-  });
-
-  it("preserves DC and has twice the coherent cutoff for a circular pupil", () => {
+  it("transmits each intensity harmonic by the circular pupil's overlap and stops at twice the coherent cutoff", () => {
     const size = 64;
     const engine = new CpuFourierEngine(size);
     const step = spatialFrequencyStep(size, 10);
-    const irisMm = 1.25;
-    const radius = coherentCutoff(irisMm, 500, 100) / step;
-    const pupil = rasterizeMask({ kind: "lowPass", radius }, size);
+    const cutoff = 8 * step;
+    const transfer = incoherentTransfer(size, 10, cutoff, 500, 0, 1);
     const input = new Float32Array(size * size);
     const output = new Float32Array(input.length);
-    const below = 12;
-    const above = 17;
-    expect(below * step).toBeGreaterThan(coherentCutoff(irisMm, 500, 100));
-    expect(below * step).toBeLessThan(incoherentCutoff(irisMm, 500, 100));
-    expect(above * step).toBeGreaterThan(incoherentCutoff(irisMm, 500, 100));
+    const harmonics = [4, 8, 12, 17];
     for (let i = 0; i < input.length; i++) {
-      const x = i % size;
-      input[i] = 1 + 0.25 * (Math.cos((2 * Math.PI * below * x) / size) + Math.cos((2 * Math.PI * above * x) / size));
+      input[i] = 1 + 0.2 * harmonics.reduce((sum, k) => sum + Math.cos((2 * Math.PI * k * (i % size)) / size), 0);
     }
-    engine.imageThroughSystem(input, pupil, output, "ideal");
-
-    // Compare the transmitted harmonic to the independent pupil-overlap sum,
-    // and the rejected harmonic to zero. The OTF normalization preserves mean intensity.
-    let pupilPower = 0;
-    let overlap = 0;
-    let passed = 0;
-    let blocked = 0;
-    let mean = 0;
-    for (let i = 0; i < output.length; i++) {
-      const x = i % size;
-      const pupilValue = pupil[2 * i]!;
-      pupilPower += pupilValue ** 2;
-      if (x + below < size) {
-        overlap += pupilValue * pupil[2 * (i + below)]!;
-      }
-      mean += output[i]!;
-      passed += output[i]! * Math.cos((2 * Math.PI * below * x) / size);
-      blocked += output[i]! * Math.cos((2 * Math.PI * above * x) / size);
+    engine.filterIntensity(input, transfer, output, "ideal");
+    const coefficient = (k: number) =>
+      output.reduce((sum, value, i) => sum + value * Math.cos((2 * Math.PI * k * (i % size)) / size), 0) /
+      output.length;
+    expect(coefficient(0)).toBeCloseTo(1, 6);
+    for (const k of harmonics) {
+      const s = Math.min(1, (k * step) / (2 * cutoff));
+      const overlap = (2 / Math.PI) * (Math.acos(s) - s * Math.sqrt(1 - s * s));
+      expect((2 * coefficient(k)) / 0.2).toBeCloseTo(overlap, 5);
     }
-    expect(mean / output.length).toBeCloseTo(1, 7);
-    expect((2 * passed) / output.length).toBeCloseTo((0.25 * overlap) / pupilPower, 7);
-    expect((2 * blocked) / output.length).toBeCloseTo(0, 7);
-    expect(overlap).toBeGreaterThan(0);
+    engine.dispose();
+    expect(() => engine.filterIntensity(input, transfer, output)).toThrow(/disposed/);
   });
 
-  it("handles a complex pupil, preserves the sign of its OTF phase, and supports 4f inversion", () => {
-    const size = 8;
-    const centre = size / 2;
-    const engine = new CpuFourierEngine(size);
-    const pupil = new ComplexField(size);
-    pupil.set(centre, centre, 1);
-    pupil.set(centre + 1, centre, 0, 1);
-    const ideal = Float32Array.from({ length: size ** 2 }, (_, i) => 1 + Math.cos((2 * Math.PI * (i % size)) / size));
-    const physical = new Float32Array(ideal.length);
-    engine.imageThroughSystem(ideal, pupil.data, physical);
-    engine.imageThroughSystem(ideal, pupil.data, ideal, "ideal");
-    for (let x = 0; x < size; x++) {
-      const sin = Math.sin((2 * Math.PI * x) / size);
-      expect(ideal[x]).toBeCloseTo(1 - 0.5 * sin, 7);
-      expect(physical[x]).toBeCloseTo(1 + 0.5 * sin, 7);
+  it("matches a finely sampled pupil integral when the image is out of focus", () => {
+    const size = 256;
+    const [wavelength, defocus, scale] = [550, 5, 0.5];
+    const cutoff = coherentCutoff(2, wavelength, 100);
+    const step = spatialFrequencyStep(size, 10);
+    const transfer = incoherentTransfer(size, 10, cutoff, wavelength, defocus, scale);
+    const samples = 600;
+    for (const bin of [4, 9, 16, 32, 60]) {
+      const shift = (bin * step) / cutoff;
+      const rate = (defocus * wavelength * cutoff * cutoff) / (scale * scale);
+      let real = 0;
+      let pupil = 0;
+      for (let row = 0; row < samples; row++) {
+        const y = -1 + (2 * (row + 0.5)) / samples;
+        for (let col = 0; col < samples; col++) {
+          const x = -1 + (2 * (col + 0.5)) / samples;
+          if (x * x + y * y <= 1) {
+            pupil++;
+            if ((x + shift) ** 2 + y * y <= 1) {
+              real += Math.cos(Math.PI * rate * ((x + shift) ** 2 - x * x));
+            }
+          }
+        }
+      }
+      const measured = transfer[2 * ((size / 2) * size + size / 2 + bin)]!;
+      expect(Math.abs(measured - real / pupil)).toBeLessThan(2e-3);
     }
+  });
 
-    pupil.fill(0);
-    engine.imageThroughSystem(ideal, pupil.data, physical);
-    expect(physical.every((value) => value === 0)).toBe(true);
-    engine.dispose();
-    expect(() => engine.imageThroughSystem(ideal, pupil.data, physical)).toThrow(/disposed/);
+  it("blocks all light through a closed iris and inverts the image in 4f mode", () => {
+    const size = 8;
+    const engine = new CpuFourierEngine(size);
+    const input = Float32Array.from({ length: size ** 2 }, (_, i) => 1 + Math.sin((2 * Math.PI * (i % size)) / size));
+    const output = new Float32Array(input.length);
+    const open = incoherentTransfer(size, 10, 1, 500, 0, 1);
+    engine.filterIntensity(input, open, output);
+    expect(output[2]!).toBeLessThan(output[6]!);
+    engine.filterIntensity(input, incoherentTransfer(size, 10, 0, 500, 0, 1), output);
+    expect(output.every((value) => value === 0)).toBe(true);
   });
 });

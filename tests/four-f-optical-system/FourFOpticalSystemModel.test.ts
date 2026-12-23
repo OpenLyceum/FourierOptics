@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createFourierEngine } from "../../src/common/fourier/createFourierEngine.js";
 import { ComplexField } from "../../src/common/model/ComplexField.js";
-import { angularSpectrumTransfer } from "../../src/common/model/opticalSystem.js";
+import { angularSpectrumTransfer, incoherentTransfer } from "../../src/common/model/opticalSystem.js";
 import { OPTICAL_PARAMETERS as O, RESOLUTION_PERIODS } from "../../src/FourierOpticsConstants.js";
 import { FourFOpticalSystemModel } from "../../src/four-f-optical-system/model/FourFOpticalSystemModel.js";
 
@@ -117,6 +117,39 @@ describe("FourFOpticalSystemModel", () => {
     expect(Math.max(...row) - Math.min(...row)).toBeLessThan(0.25);
   });
 
+  it("uses the full iris in incoherent light even when it is wider than the frequency grid", () => {
+    model.illuminationProperty.value = "incoherent";
+    for (const [diameter, f1, expected] of [
+      [2, 100, 0.571],
+      [10, 100, 0.913],
+      [10, 25, 0.978],
+    ] as const) {
+      model.irisProperty.value = diameter;
+      model.f1Property.value = f1;
+      model.f2Property.value = f1;
+      model.recompute();
+      // At unit magnification the camera records the image directly.
+      expect(barContrast(model, 2)).toBeCloseTo(expected, 2);
+    }
+  });
+
+  it("keeps bars blurred at strong defocus and small magnification", () => {
+    model.illuminationProperty.value = "incoherent";
+    model.f1Property.value = 250;
+    model.f2Property.value = 25;
+    for (const defocus of [13, 15, -15]) {
+      model.defocusProperty.value = defocus;
+      const { size, pitchUm } = model;
+      const transfer = incoherentTransfer(size, pitchUm, model.coherentCutoffProperty.value, 550, defocus, 0.1);
+      for (const period of RESOLUTION_PERIODS) {
+        const bin = (size / 2) * size + size / 2 + size / period;
+        expect(Math.abs(transfer[2 * bin] ?? 1)).toBeLessThan(0.007);
+      }
+      model.recompute();
+      expect(model.camera.totalPower()).toBeGreaterThan(0);
+    }
+  });
+
   it("undoes camera defocus with reverse propagation", () => {
     model.f2Property.value = 150;
     model.recompute();
@@ -159,3 +192,11 @@ describe("FourFOpticalSystemModel", () => {
     expect(model.magnificationProperty.value).toBeCloseTo(-1);
   });
 });
+
+/** Contrast of one bar group in the camera image, relative to its contrast in the object. */
+function barContrast(model: FourFOpticalSystemModel, group: number): number {
+  const period = RESOLUTION_PERIODS[group] ?? 1;
+  const harmonic = (field: ComplexField) =>
+    field.intensity().reduce((sum, value, i) => sum + value * Math.cos((2 * Math.PI * (i % field.size)) / period), 0);
+  return Math.abs(harmonic(model.camera) / harmonic(model.object));
+}

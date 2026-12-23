@@ -12,7 +12,8 @@
     "sliderHelp": "Usa las flechas para ajustar el valor.",
     "checkboxHelp": "Pulsa Espacio para cambiar este ajuste.",
     "comboHelp": "Abre la lista y usa las flechas para buscar una opción.",
-    "resetHelp": "Restaura los ajustes iniciales de esta pantalla."
+    "resetHelp": "Restaura los ajustes iniciales de esta pantalla.",
+    "movable": "móvil"
   },
   "spatial": {
     "spectrum": "Espectro de Fourier · log |F|",
@@ -34,7 +35,8 @@
     "readout": "{{name}} · {{period}} muestras ↔ {{frequency}} ciclos/muestra · {{angle}}°",
     "gridNote": "Cada red se redondea a un número entero de ciclos en la malla, por lo que ocupa exactamente un par de celdas de frecuencia.",
     "harmonics": "Espectro de onda cuadrada · amplitudes armónicas relativas",
-    "harmonicOrder": "Orden armónico"
+    "harmonicOrder": "Orden armónico",
+    "contrastNote": "Los contrastes suman más de 1, por lo que cada uno se multiplica por {{scale}}."
   },
   "transform": {
     "aperture": "Abertura",
@@ -62,7 +64,8 @@
     "fieldOfView": "Campo en el plano focal (mm)",
     "fieldOfViewHelp": "Ajusta la anchura visible en el plano focal. El muestreo puede limitar la anchura disponible.",
     "fitPattern": "Encuadrar el patrón",
-    "fitPatternHelp": "Encuadra el patrón de difracción según la abertura, la longitud de onda y la distancia focal actuales."
+    "fitPatternHelp": "Encuadra el patrón de difracción según la abertura, la longitud de onda y la distancia focal actuales.",
+    "gratingPeriod": "Ciclos enteros en la malla · período {{period}} µm"
   },
   "apertures": {
     "slit": "Rendija",
@@ -115,8 +118,8 @@
     "lowPass": "Al eliminar las frecuencias altas, se difuminan los bordes y los detalles finos.",
     "highPass": "Al eliminar las frecuencias bajas, se realzan los bordes.",
     "bandPass": "Solo pasa una banda intermedia de frecuencias espaciales.",
-    "verticalSlit": "Una rendija vertical deja pasar los órdenes que forman líneas horizontales.",
-    "horizontalSlit": "Una rendija horizontal deja pasar los órdenes que forman líneas verticales.",
+    "verticalSlit": "La rendija deja pasar los órdenes que forman líneas perpendiculares a ella: líneas horizontales con rotación de 0°.",
+    "horizontalSlit": "La rendija deja pasar los órdenes que forman líneas perpendiculares a ella: líneas verticales con rotación de 0°.",
     "dcBlock": "Al bloquear solo la casilla central, se elimina el campo medio y se obtiene una imagen de campo oscuro.",
     "phaseDot": "Un desfase de +π/2 aplicado solo a la casilla central convierte las variaciones de fase en contraste de intensidad.",
     "painted": "La pintura bloquea la luz. Al borrarla, la luz vuelve a pasar."
@@ -196,7 +199,7 @@
       "slitAngle": "Tirador del ángulo de la rendija",
       "dragHelp": "Usa las flechas para mover. Mantén Mayús para mover con mayor precisión.",
       "brush": "Cursor del pincel de la máscara de Fourier",
-      "brushHelp": "Usa las flechas para mover. Pulsa Espacio o Intro para pintar o borrar en la posición del cursor.",
+      "brushHelp": "Usa las flechas para mover. Pulsa Espacio o Intro para pintar o borrar en la posición del cursor. Las posiciones se cuentan hacia la derecha y hacia abajo desde el centro.",
       "stamp": "Pintar o borrar en la posición del cursor",
       "filterChanged": "Filtro {{filter}} seleccionado. {{effect}}",
       "phaseContrastOn": "Contraste de fase activado. El punto de fase desplaza el orden cero en más pi medios radianes.",
@@ -204,7 +207,10 @@
       "radialCutoff": "Radio de la máscara de {{radius}} celdas.",
       "bandCutoff": "La máscara deja pasar radios de {{inner}} a {{outer}} celdas.",
       "slitCutoff": "Anchura de la rendija de {{width}} celdas. Su normal forma un ángulo de {{angle}} grados.",
-      "handleList": "Mueve el radio exterior, el radio interior, la anchura o el ángulo de la rendija, o el cursor del pincel"
+      "handleList": "Mueve el radio exterior, el radio interior, la anchura o el ángulo de la rendija, o el cursor del pincel",
+      "brushMoved": "Pincel en {{x}}, {{y}} celdas.",
+      "brushPainted": "Pintado en {{x}}, {{y}} celdas.",
+      "brushErased": "Borrado en {{x}}, {{y}} celdas."
     },
     "fourFOpticalSystem": {
       "screenSummary": {
@@ -217,7 +223,8 @@
       "irisHelp": "Mueve hacia arriba para abrir el iris o hacia abajo para cerrarlo. Mantén Mayús para mover con mayor precisión.",
       "finestPassed": "El grupo de barras más finas está dentro de la banda de paso óptica.",
       "finestBlocked": "El grupo de barras más finas supera la frecuencia de corte óptica.",
-      "illuminationHelp": "Elige iluminación coherente o incoherente con las flechas."
+      "illuminationHelp": "Elige iluminación coherente o incoherente con las flechas.",
+      "irisDiameter": "Diámetro del iris: {{diameter}} milímetros."
     }
   },
   "preferences": {

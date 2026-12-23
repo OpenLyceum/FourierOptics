@@ -1,7 +1,7 @@
-import type { NumberProperty } from "scenerystack/axon";
-import { Bounds2, clamp, Vector2 } from "scenerystack/dot";
+import type { BooleanProperty, NumberProperty } from "scenerystack/axon";
+import { Bounds2, clamp, toFixed, Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
-import type { ModelViewTransform2 } from "scenerystack/phetcommon";
+import { type ModelViewTransform2, StringUtils } from "scenerystack/phetcommon";
 import {
   CanvasNode,
   Circle,
@@ -18,7 +18,9 @@ import Colors from "../../FourierOpticsColors.js";
 import { IMAGING_LAYOUT as I, OPTICS_LAYOUT as L } from "../../FourierOpticsConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { MaskSpec } from "../model/masks.js";
+import { DRAGGABLE_OPTIONS } from "./draggableOptions.js";
 import { OpticsDragHandle } from "./OpticsDragHandle.js";
+import { SampleCanvas } from "./SampleCanvas.js";
 import { spectrumTransform } from "./spectrumZoom.js";
 
 const a11y = StringManager.getInstance().getSpatialFilteringA11yStrings();
@@ -35,9 +37,31 @@ type MaskEditing = {
   slitWidthProperty: NumberProperty;
   slitAngleProperty: NumberProperty;
   brushRadiusProperty: NumberProperty;
+  eraseProperty: BooleanProperty;
   getMask: () => MaskSpec;
   paint: (point: Vector2, previous: Vector2) => void;
 };
+
+/** The size and orientation of an adjustable mask, for screen readers. Empty for other masks. */
+export function describeMask(mask: MaskSpec): string {
+  switch (mask.kind) {
+    case "bandPass":
+      return StringUtils.fillIn(a11y.bandCutoffStringProperty.value, {
+        inner: toFixed(mask.inner, 1),
+        outer: toFixed(mask.outer, 1),
+      });
+    case "slit":
+      return StringUtils.fillIn(a11y.slitCutoffStringProperty.value, {
+        width: toFixed(mask.width, 1),
+        angle: toFixed((mask.angle * 180) / Math.PI, 1),
+      });
+    case "lowPass":
+    case "highPass":
+      return StringUtils.fillIn(a11y.radialCutoffStringProperty.value, { radius: toFixed(mask.radius, 1) });
+    default:
+      return "";
+  }
+}
 
 /** Shares FieldImageNode's centered crop and half-pixel bin-center convention. */
 export class MaskEditorNode extends Node {
@@ -121,7 +145,13 @@ export class MaskEditorNode extends Node {
       node.pdomVisible = frame.containsPoint(node.translation);
     };
     const handle = (name: typeof a11y.radiusStringProperty, move: (point: Vector2) => void) => {
-      const node = new OpticsDragHandle(name, a11y.dragHelpStringProperty, () => this.binTransform, move);
+      const node = new OpticsDragHandle(
+        name,
+        a11y.dragHelpStringProperty,
+        () => this.binTransform,
+        move,
+        () => describeMask(edit.getMask()),
+      );
       this.addChild(node);
       return node;
     };
@@ -168,9 +198,7 @@ export class MaskEditorNode extends Node {
 
   private createBrush(edit: MaskEditing, drawSize: number): Node {
     const target = new (InteractiveHighlighting(Rectangle))(0, 0, drawSize, drawSize, {
-      tagName: "div",
-      ariaRole: "button",
-      focusable: true,
+      ...DRAGGABLE_OPTIONS,
       accessibleName: a11y.brushStringProperty,
       accessibleHelpText: a11y.brushHelpStringProperty,
       cursor: "crosshair",
@@ -195,21 +223,38 @@ export class MaskEditorNode extends Node {
       move(next);
       edit.paint(point, connect ? previous : point);
     };
+    const announce = (pattern: typeof a11y.brushMovedStringProperty) =>
+      target.addAccessibleResponse(
+        StringUtils.fillIn(pattern.value, { x: toFixed(point.x, 0), y: toFixed(point.y, 0) }),
+      );
+    const announceStamp = () =>
+      announce(edit.eraseProperty.value ? a11y.brushErasedStringProperty : a11y.brushPaintedStringProperty);
     const pointer = new DragListener({
       applyOffset: false,
       start: (_event, drag) => paint(this.binTransform.viewToModelPosition(drag.parentPoint), false),
       drag: (_event, drag) => paint(this.binTransform.viewToModelPosition(drag.parentPoint), true),
+      end: (event) => {
+        if (event) {
+          announceStamp();
+        }
+      },
     });
     const keyboard = new KeyboardDragListener({
       dragDelta: L.handleStep,
       shiftDragDelta: L.fineHandleStep,
       drag: (_event, drag) => move(point.plus(this.binTransform.viewToModelDelta(drag.modelDelta))),
+      end: (event) => {
+        if (event) {
+          announce(a11y.brushMovedStringProperty);
+        }
+      },
     });
     const stamp = new KeyboardListener({
       keyStringProperties: BRUSH_STAMP_HOTKEY.keyStringProperties,
       fire: (event) => {
         event?.preventDefault();
         edit.paint(point, point);
+        announceStamp();
       },
     });
     target.addInputListener(pointer);
@@ -238,8 +283,7 @@ export class MaskEditorNode extends Node {
 
 class MaskShade extends CanvasNode {
   private transmission: Float32Array | undefined;
-  private readonly sampleCanvas = document.createElement("canvas");
-  private readonly sampleContext = this.sampleCanvas.getContext("2d");
+  private readonly samples = new SampleCanvas("peak");
   private imageData: ImageData | undefined;
   private readonly repaint = () => this.refreshPixels();
 
@@ -252,8 +296,7 @@ class MaskShade extends CanvasNode {
     this.drawSize = drawSize;
     this.cropSize = cropSize;
     this.size = size;
-    this.sampleCanvas.width = this.sampleCanvas.height = cropSize;
-    this.imageData = this.sampleContext?.createImageData(cropSize, cropSize);
+    this.imageData = this.samples.createImage(cropSize);
     Colors.maskShadeColorProperty.lazyLink(this.repaint);
     Colors.thirdGratingColorProperty.lazyLink(this.repaint);
   }
@@ -261,8 +304,7 @@ class MaskShade extends CanvasNode {
   public setGrid(crop: number, size: number): void {
     this.cropSize = crop;
     this.size = size;
-    this.sampleCanvas.width = this.sampleCanvas.height = crop;
-    this.imageData = this.sampleContext?.createImageData(crop, crop);
+    this.imageData = this.samples.createImage(crop);
   }
 
   public update(transmission: Float32Array): void {
@@ -272,7 +314,7 @@ class MaskShade extends CanvasNode {
 
   private refreshPixels(): void {
     const data = this.transmission;
-    if (!(data && this.imageData && this.sampleContext)) {
+    if (!(data && this.imageData)) {
       return;
     }
     const first = (this.size - this.cropSize) / 2;
@@ -292,15 +334,12 @@ class MaskShade extends CanvasNode {
         pixel += 4;
       }
     }
-    this.sampleContext.putImageData(this.imageData, 0, 0);
+    this.samples.put(this.imageData, this.cropSize);
     this.invalidatePaint();
   }
 
   public override paintCanvas(context: CanvasRenderingContext2D): void {
-    context.save();
-    context.imageSmoothingEnabled = false;
-    context.drawImage(this.sampleCanvas, 0, 0, this.drawSize, this.drawSize);
-    context.restore();
+    this.samples.draw(context, this.drawSize);
   }
 
   public override dispose(): void {
@@ -308,7 +347,7 @@ class MaskShade extends CanvasNode {
     Colors.thirdGratingColorProperty.unlink(this.repaint);
     this.transmission = undefined;
     this.imageData = undefined;
-    this.sampleCanvas.width = this.sampleCanvas.height = 0;
+    this.samples.dispose();
     super.dispose();
   }
 }

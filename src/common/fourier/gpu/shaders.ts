@@ -82,24 +82,19 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
   var value: vec2f;
   switch p.operation {
     case 0u: { // Modulation and scaling on either side of the unshifted FFT.
-      let sign = select(1.0, -1.0, p.flags == 1u && ((x + y) & 1u) != 0u);
+      let sign = select(1.0, -1.0, ((x + y) & 1u) != 0u);
       value = source[i] * (p.a * sign);
     }
     case 1u: { value = multiply(source[i], extra[i]); }
-    case 2u: { // Pad pupil in the upper-left corner for linear autocorrelation.
-      let n = p.n / 2u;
-      if (x < n && y < n) { value = source[y * n + x]; }
-    }
-    case 3u: { value = vec2f(intensity(source[i]), 0.0); }
-    case 4u: { value = vec2f(realSample(i), 0.0); }
-    case 5u: {
+    case 2u: { value = vec2f(realSample(i), 0.0); }
+    case 3u: {
       let donor = extra[i];
       let lengthDonor = length(donor);
       var phase = vec2f(1.0, 0.0);
       if (lengthDonor > 0.0) { phase = donor / lengthDonor; }
       value = length(source[i]) * phase;
     }
-    case 6u: { // Camera at fixed pitch. Average the pixel footprint when minifying.
+    case 4u: { // Camera at fixed pitch. Average the pixel footprint when minifying.
       let c = f32(p.n / 2u);
       let position = (vec2f(f32(x), f32(y)) - c) / p.a + c;
       var level = 0.0;
@@ -114,13 +109,7 @@ fn main(@builtin(global_invocation_id) id: vec3u) {
       }
       value = vec2f(sqrt(level), 0.0);
     }
-    case 7u: { // Normalize at zero lag and extract the centred N x N OTF.
-      let padded = 2u * p.n;
-      let lag = (vec2u(x, y) + padded - p.n / 2u) % padded;
-      let dc = source[0].x;
-      if (dc > 0.0) { value = source[lag.y * padded + lag.x] / dc; }
-    }
-    case 8u: { output[i] = bitcast<u32>(source[i].x); return; }
+    case 5u: { output[i] = bitcast<u32>(source[i].x); return; }
     default: {}
   }
   writeComplex(i, value);

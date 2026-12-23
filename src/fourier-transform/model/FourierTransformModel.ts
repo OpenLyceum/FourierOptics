@@ -1,5 +1,5 @@
 import { BooleanProperty, DerivedProperty, Multilink, NumberProperty, Property } from "scenerystack/axon";
-import { Range } from "scenerystack/dot";
+import { Range, roundSymmetric } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
 import type { FourierOperations } from "../../common/fourier/FourierEngine.js";
 import { FourierScreenModel } from "../../common/fourier/FourierScreenModel.js";
@@ -48,7 +48,12 @@ const numberProperty = ({ default: value, min, max }: { default: number; min: nu
 
 type ApertureDimensions = Record<keyof typeof APERTURE_PARAMETERS, number>;
 
-function apertureSpec(kind: ApertureKind, dimensions: ApertureDimensions): ApertureSpec {
+/** The nearest period, in samples, that repeats a whole number of times across the periodic grid. */
+function wholeCyclePeriod(period: number, size: number): number {
+  return size / roundSymmetric(size / period);
+}
+
+function apertureSpec(kind: ApertureKind, dimensions: ApertureDimensions, size: number): ApertureSpec {
   const { width, height, separation, radius, innerRatio, period, thickness } = dimensions;
   switch (kind) {
     case "slit":
@@ -62,7 +67,8 @@ function apertureSpec(kind: ApertureKind, dimensions: ApertureDimensions): Apert
     case "annulus":
       return { kind, inner: (radius * innerRatio) / 100, outer: radius };
     case "grating":
-      return { kind, period: period, angle: 0 };
+      // Each diffraction order then fills one Fourier bin, so its intensity can be read directly.
+      return { kind, period: wholeCyclePeriod(period, size), angle: 0 };
     case "cross":
     case "letterF":
       return {
@@ -96,6 +102,23 @@ export class FourierTransformModel extends FourierScreenModel implements TModel 
   public readonly phaseProperty = new BooleanProperty(false);
   public readonly tintProperty = new BooleanProperty(true);
   public readonly swapProperty = new BooleanProperty(false);
+  /** The grating period on the grid, in µm, which can differ slightly from the control. */
+  public readonly gratingPeriodProperty = new DerivedProperty(
+    [this.dimensions.period, this.sizeProperty],
+    (period, size) => this.pitchUm * wholeCyclePeriod(period / this.pitchUm, size),
+  );
+  /** A stroke wider than its cross or letter cannot be drawn, so the control stops there. */
+  public readonly thicknessRangeProperty = new DerivedProperty(
+    [this.apertureProperty, this.dimensions.width, this.dimensions.height],
+    (kind, width, height) => {
+      const { min, max } = APERTURE_PARAMETERS.thickness;
+      return new Range(min, kind === "cross" || kind === "letterF" ? Math.min(max, width, height) : max);
+    },
+  );
+  private readonly constrainThickness = (range: Range) => {
+    const { thickness } = this.dimensions;
+    thickness.value = range.constrainValue(thickness.value);
+  };
   public readonly focalStepProperty = new DerivedProperty(
     [this.sizeProperty, this.wavelengthProperty, this.focalLengthProperty],
     (size, wavelength, focalLength) =>
@@ -103,10 +126,11 @@ export class FourierTransformModel extends FourierScreenModel implements TModel 
   );
 
   public readonly focalViewRangeProperty = new DerivedProperty(
-    [this.wavelengthProperty, this.focalLengthProperty],
-    (wavelength, focalLength) =>
+    [this.wavelengthProperty, this.focalLengthProperty, this.focalStepProperty],
+    (wavelength, focalLength, step) =>
       new Range(
-        FOCAL_VIEW_MM.min,
+        // The view shows at least two frequency bins.
+        Math.max(FOCAL_VIEW_MM.min, 2 * step),
         Math.min(FOCAL_VIEW_MM.max, focalPlaneCoordinate(1 / this.pitchUm, wavelength, focalLength)),
       ),
   );
@@ -214,26 +238,31 @@ export class FourierTransformModel extends FourierScreenModel implements TModel 
 
   public constructor(preferences?: FourierOpticsPreferencesModel) {
     super(preferences);
-    this.focalViewRangeProperty.lazyLink(this.constrainFocalView);
+    this.focalViewRangeProperty.link(this.constrainFocalView);
+    this.thicknessRangeProperty.link(this.constrainThickness);
   }
 
   public recompute(ops: FourierOperations = this.cpu): void {
     if (this.swapProperty.value) {
-      rasterizeAperture(apertureSpec(this.objectAProperty.value, PHASE_COMPARISON_DIMENSIONS), this.objectA);
-      rasterizeAperture(apertureSpec(this.objectBProperty.value, PHASE_COMPARISON_DIMENSIONS), this.objectB);
+      rasterizeAperture(apertureSpec(this.objectAProperty.value, PHASE_COMPARISON_DIMENSIONS, this.size), this.objectA);
+      rasterizeAperture(apertureSpec(this.objectBProperty.value, PHASE_COMPARISON_DIMENSIONS, this.size), this.objectB);
       this.reconstructWithSwappedPhase(this.objectA, this.objectB, this.reconstructionA, this.reconstructionB, ops);
     } else {
       const d = this.dimensions;
       rasterizeAperture(
-        apertureSpec(this.apertureProperty.value, {
-          width: d.width.value / this.pitchUm,
-          height: d.height.value / this.pitchUm,
-          separation: d.separation.value / this.pitchUm,
-          radius: d.radius.value / this.pitchUm,
-          innerRatio: d.innerRatio.value,
-          period: d.period.value / this.pitchUm,
-          thickness: d.thickness.value / this.pitchUm,
-        }),
+        apertureSpec(
+          this.apertureProperty.value,
+          {
+            width: d.width.value / this.pitchUm,
+            height: d.height.value / this.pitchUm,
+            separation: d.separation.value / this.pitchUm,
+            radius: d.radius.value / this.pitchUm,
+            innerRatio: d.innerRatio.value,
+            period: d.period.value / this.pitchUm,
+            thickness: d.thickness.value / this.pitchUm,
+          },
+          this.size,
+        ),
         this.object,
       );
       ops.forward(this.object, this.spectrum);
@@ -265,6 +294,8 @@ export class FourierTransformModel extends FourierScreenModel implements TModel 
     this.apertureCropProperty.dispose();
     this.focalCropProperty.dispose();
     this.focalViewRangeProperty.dispose();
+    this.thicknessRangeProperty.dispose();
+    this.gratingPeriodProperty.dispose();
     this.focalStepProperty.dispose();
     for (const property of this.resettable) {
       property.dispose();

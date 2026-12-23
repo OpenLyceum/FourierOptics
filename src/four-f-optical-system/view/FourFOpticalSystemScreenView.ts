@@ -1,5 +1,6 @@
 import { DerivedProperty, PatternStringProperty } from "scenerystack/axon";
 import { toFixed } from "scenerystack/dot";
+import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, VBox } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
@@ -13,6 +14,7 @@ import { FieldImageNode } from "../../common/view/FieldImageNode.js";
 import { FrameRecomputeScheduler } from "../../common/view/FrameRecomputeScheduler.js";
 import { LensSchematicNode } from "../../common/view/LensSchematicNode.js";
 import { MaskEditorNode } from "../../common/view/MaskEditorNode.js";
+import { layoutScreen } from "../../common/view/screenLayout.js";
 import { zoomCrop } from "../../common/view/spectrumZoom.js";
 import { IMAGING_LAYOUT as I, OPTICS_LAYOUT as L, SCREEN_VIEW_MARGIN } from "../../FourierOpticsConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -53,9 +55,11 @@ export class FourFOpticalSystemScreenView extends ScreenView {
       ],
       irisName: a11y.irisStringProperty,
       irisHelp: a11y.irisHelpStringProperty,
+      irisReadout: () =>
+        StringUtils.fillIn(a11y.irisDiameterStringProperty.value, { diameter: toFixed(model.irisProperty.value, 2) }),
     });
     const object = new FieldImageNode(I.fieldSize);
-    const spectrum = new FieldImageNode(I.fieldSize);
+    const spectrum = new FieldImageNode(I.fieldSize, "peak");
     const iris = new MaskEditorNode(I.fieldSize, I.irisBins, model.size);
     const camera = new FieldImageNode(I.fieldSize);
 
@@ -171,8 +175,6 @@ export class FourFOpticalSystemScreenView extends ScreenView {
     const body = new VBox({
       spacing: L.smallGap,
       children: [diagram, panels, controls, readouts],
-      centerX: this.layoutBounds.centerX,
-      top: this.layoutBounds.minY + SCREEN_VIEW_MARGIN / 2,
     });
     const reset = new ResetAllButton({
       ...FLAT_RESET_ALL_BUTTON_OPTIONS,
@@ -184,9 +186,13 @@ export class FourFOpticalSystemScreenView extends ScreenView {
         model.reset();
       },
     });
-    const status = backendStatus(model, this.layoutBounds);
-    const content = new Node({ children: [body, reset, popup, status], pdomOrder: [status, controls, diagram, reset] });
+    const status = backendStatus(model);
+    const content = new Node({
+      children: [body, reset, popup, status.node],
+      pdomOrder: [status.node, controls, diagram, reset],
+    });
     this.addChild(content);
+    layoutScreen(body, status, this.layoutBounds, SCREEN_VIEW_MARGIN / 2);
     this.scheduler = new FrameRecomputeScheduler(
       model.inputsChangedEmitter,
       () =>

@@ -15,14 +15,8 @@ export interface FourierOperations {
   forward(input: ComplexField, outSpectrum: ComplexField): void;
   filterAndInverse(spectrum: ComplexField, mask: Float32Array, outImage: ComplexField, mode?: ImagingMode): void;
   propagate(field: ComplexField, transfer: Float32Array, out: ComplexField): void;
-  /** Pupil is centred and interleaved. Optional key identifies the unchanged pupil on this grid. */
-  imageThroughSystem(
-    input: Float32Array,
-    pupil: Float32Array,
-    output: Float32Array,
-    mode?: ImagingMode,
-    key?: string,
-  ): void;
+  /** Transfer is the centred, interleaved incoherent transfer function on this grid. */
+  filterIntensity(input: Float32Array, transfer: Float32Array, output: Float32Array, mode?: ImagingMode): void;
   swapPhase(amplitude: ComplexField, phase: ComplexField, output: ComplexField): void;
   camera(image: ComplexField | Float32Array, output: ComplexField, scale: number): void;
   read(field: ComplexField): void;

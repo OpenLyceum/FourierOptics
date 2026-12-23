@@ -15,20 +15,28 @@ export type GpuContext = {
 };
 
 export const gpuContextProperty = new Property<GpuContext | null>(null);
-let initialization: Promise<boolean> | undefined;
-let forcedInitialization: Promise<boolean> | undefined;
+let acquisition: Promise<void> | undefined;
 
-/** One acquisition for the simulation. Explicit CPU startup does not probe WebGPU. */
+/**
+ * Acquires one device for the simulation. Explicit CPU startup does not probe WebGPU. Only a
+ * live device or a pending request is remembered, so choosing a GPU backend again after a
+ * device error makes a new attempt.
+ */
 export async function initializeGpuContext(backend: "auto" | "cpu" | "gpu"): Promise<void> {
   if (backend === "cpu") {
     return;
   }
-  initialization ??= acquire(backend === "gpu");
-  const skippedFallback = await initialization;
-  if (backend === "gpu" && skippedFallback) {
-    forcedInitialization ??= acquire(true);
-    await forcedInitialization;
+  // An Automatic request may skip a fallback adapter that an explicit GPU choice accepts.
+  while (acquisition !== undefined) {
+    await acquisition;
   }
+  if (gpuContextProperty.value) {
+    return;
+  }
+  acquisition = acquire(backend === "gpu").finally(() => {
+    acquisition = undefined;
+  });
+  await acquisition;
 }
 
 export function demoteGpuContext(context: GpuContext): void {
@@ -38,10 +46,10 @@ export function demoteGpuContext(context: GpuContext): void {
   }
 }
 
-async function acquire(allowFallback: boolean): Promise<boolean> {
+async function acquire(allowFallback: boolean): Promise<void> {
   const result = await requestWebGpuDevice(allowFallback);
   if (!result || result === "fallback") {
-    return result === "fallback";
+    return;
   }
   const { device, fallback } = result;
   let lost = false;
@@ -53,11 +61,11 @@ async function acquire(allowFallback: boolean): Promise<boolean> {
   });
   try {
     const maxBytes = Math.min(device.limits.maxStorageBufferBindingSize, device.limits.maxBufferSize);
-    // Incoherent imaging uses a complex 2N x 2N work grid.
-    const maxGridSize = 2 ** Math.floor(Math.log2(Math.sqrt(maxBytes / 32)));
+    // Each field stores a complex pair of 32-bit floats per sample.
+    const maxGridSize = 2 ** Math.floor(Math.log2(Math.sqrt(maxBytes / 8)));
     if (maxGridSize < 256) {
       device.destroy();
-      return false;
+      return;
     }
     const layout = device.createBindGroupLayout({
       entries: (["read-only-storage", "read-only-storage", "storage", "storage", "uniform"] as const).map(
@@ -95,5 +103,4 @@ async function acquire(allowFallback: boolean): Promise<boolean> {
     // biome-ignore lint/suspicious/noConsole: Report the driver or shader diagnostic before CPU fallback.
     console.info("Fourier Optics WebGPU initialization failed", error);
   }
-  return false;
 }

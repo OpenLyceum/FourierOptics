@@ -12,6 +12,7 @@ import { checkbox, combo, heading, label, numberControl, zoomControl } from "../
 import { FieldImageNode } from "../../common/view/FieldImageNode.js";
 import { FrameRecomputeScheduler } from "../../common/view/FrameRecomputeScheduler.js";
 import { MaskEditorNode } from "../../common/view/MaskEditorNode.js";
+import { layoutScreen } from "../../common/view/screenLayout.js";
 import Colors from "../../FourierOpticsColors.js";
 import {
   EXPOSURE_DB,
@@ -23,6 +24,9 @@ import {
 import { StringManager } from "../../i18n/StringManager.js";
 import { FILTER_KINDS, FILTER_PRESETS, type SpatialFilteringModel } from "../model/SpatialFilteringModel.js";
 import { SpatialFilteringScreenSummaryContent } from "./SpatialFilteringScreenSummaryContent.js";
+
+/** Matches the row of three image panels, so the controls stay put when the filter changes. */
+const CONTROLS_MIN_WIDTH = 3 * I.fieldSize + 2 * L.gap;
 
 export class SpatialFilteringScreenView extends ScreenView {
   private readonly scheduler: FrameRecomputeScheduler;
@@ -39,7 +43,7 @@ export class SpatialFilteringScreenView extends ScreenView {
     const transform = manager.getTransformStrings();
 
     const object = new FieldImageNode(I.fieldSize);
-    const spectrum = new FieldImageNode(I.fieldSize);
+    const spectrum = new FieldImageNode(I.fieldSize, "peak");
     const result = new FieldImageNode(I.fieldSize);
     const editor = new MaskEditorNode(I.fieldSize, I.filterBins, model.size, {
       radiusProperty: model.radiusProperty,
@@ -47,6 +51,7 @@ export class SpatialFilteringScreenView extends ScreenView {
       slitWidthProperty: model.slitWidthProperty,
       slitAngleProperty: model.slitAngleProperty,
       brushRadiusProperty: model.brushRadiusProperty,
+      eraseProperty: model.eraseProperty,
       getMask: () => model.getMask(),
       paint: (point, previous) => model.paint(point.x, point.y, previous.x, previous.y),
     });
@@ -116,6 +121,7 @@ export class SpatialFilteringScreenView extends ScreenView {
         spacing: L.gap,
         children: [new HBox({ spacing: L.gap * 2, align: "top", children: [preset, objectChoice, filter] }), tools],
       }),
+      { minWidth: CONTROLS_MIN_WIDTH, align: "left" },
     );
 
     const captionProperty = DerivedProperty.deriveAny(
@@ -169,8 +175,6 @@ export class SpatialFilteringScreenView extends ScreenView {
     const body = new VBox({
       spacing: L.gap,
       children: [panels, controls],
-      centerX: this.layoutBounds.centerX,
-      top: this.layoutBounds.minY + SCREEN_VIEW_MARGIN,
     });
     const reset = new ResetAllButton({
       ...FLAT_RESET_ALL_BUTTON_OPTIONS,
@@ -183,9 +187,13 @@ export class SpatialFilteringScreenView extends ScreenView {
         editor.reset();
       },
     });
-    const status = backendStatus(model, this.layoutBounds);
-    const content = new Node({ children: [body, reset, popup, status], pdomOrder: [status, controls, editor, reset] });
+    const status = backendStatus(model);
+    const content = new Node({
+      children: [body, reset, popup, status.node],
+      pdomOrder: [status.node, controls, editor, reset],
+    });
     this.addChild(content);
+    layoutScreen(body, status, this.layoutBounds);
 
     const displayLink = Multilink.lazyMultilinkAny([model.logProperty, model.phaseProperty, model.zoomProperty], () =>
       model.inputsChangedEmitter.emit(),

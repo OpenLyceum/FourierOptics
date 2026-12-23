@@ -12,7 +12,8 @@
     "sliderHelp": "Use the arrow keys to adjust the value.",
     "checkboxHelp": "Press Space to toggle this setting.",
     "comboHelp": "Open the list and use the arrow keys to find an option.",
-    "resetHelp": "Restore the starting settings on this screen."
+    "resetHelp": "Restore the starting settings on this screen.",
+    "movable": "movable"
   },
   "spatial": {
     "spectrum": "Fourier spectrum · log |F|",
@@ -34,7 +35,8 @@
     "readout": "{{name}} · {{period}} samples ↔ {{frequency}} cycles/sample · {{angle}}°",
     "gridNote": "Each grating is rounded to whole cycles across the grid, so it fills exactly one pair of frequency bins.",
     "harmonics": "Square-wave spectrum · relative harmonic amplitudes",
-    "harmonicOrder": "Harmonic order"
+    "harmonicOrder": "Harmonic order",
+    "contrastNote": "Contrasts add up to more than 1, so each is multiplied by {{scale}}."
   },
   "transform": {
     "aperture": "Aperture",
@@ -62,7 +64,8 @@
     "fieldOfView": "Focal-plane field of view (mm)",
     "fieldOfViewHelp": "Adjust the displayed span in the focal plane. Sampling can limit the available span.",
     "fitPattern": "Fit pattern",
-    "fitPatternHelp": "Frame the diffraction pattern for the current aperture, wavelength and focal length."
+    "fitPatternHelp": "Frame the diffraction pattern for the current aperture, wavelength and focal length.",
+    "gratingPeriod": "Whole cycles on the grid · period {{period}} µm"
   },
   "apertures": {
     "slit": "Slit",
@@ -115,8 +118,8 @@
     "lowPass": "Removing high frequencies blurs edges and fine details.",
     "highPass": "Removing low frequencies emphasizes edges.",
     "bandPass": "Only an intermediate band of spatial frequencies passes.",
-    "verticalSlit": "A vertical slit passes frequency orders that form horizontal lines.",
-    "horizontalSlit": "A horizontal slit passes frequency orders that form vertical lines.",
+    "verticalSlit": "The slit passes orders that form lines perpendicular to it: horizontal lines at 0° rotation.",
+    "horizontalSlit": "The slit passes orders that form lines perpendicular to it: vertical lines at 0° rotation.",
     "dcBlock": "Blocking only the central bin removes the mean field for dark-field imaging.",
     "phaseDot": "Shifting only the central bin by +π/2 turns phase variations into intensity contrast.",
     "painted": "Paint blocks light. Erasing lets it pass again."
@@ -196,7 +199,7 @@
       "slitAngle": "Slit angle handle",
       "dragHelp": "Move with the arrow keys. Hold Shift for finer movement.",
       "brush": "Fourier mask brush cursor",
-      "brushHelp": "Move with the arrow keys. Press Space or Enter to paint or erase at the cursor.",
+      "brushHelp": "Move with the arrow keys. Press Space or Enter to paint or erase at the cursor. Positions count right and down from the center.",
       "stamp": "Paint or erase at cursor",
       "filterChanged": "{{filter}} selected. {{effect}}",
       "phaseContrastOn": "Phase contrast on. The phase dot shifts the zero order by plus pi over two radians.",
@@ -204,7 +207,10 @@
       "radialCutoff": "Mask radius {{radius}} bins.",
       "bandCutoff": "The mask passes radii from {{inner}} to {{outer}} bins.",
       "slitCutoff": "Slit width {{width}} bins. Its normal is at {{angle}} degrees.",
-      "handleList": "Move the outer radius, inner radius, slit width, slit angle or brush cursor"
+      "handleList": "Move the outer radius, inner radius, slit width, slit angle or brush cursor",
+      "brushMoved": "Brush at {{x}}, {{y}} bins.",
+      "brushPainted": "Painted at {{x}}, {{y}} bins.",
+      "brushErased": "Erased at {{x}}, {{y}} bins."
     },
     "fourFOpticalSystem": {
       "screenSummary": {
@@ -217,7 +223,8 @@
       "irisHelp": "Move up to open the iris or down to close it. Hold Shift for finer movement.",
       "finestPassed": "The finest bar group is within the optical cutoff.",
       "finestBlocked": "The finest bar group is beyond the optical cutoff.",
-      "illuminationHelp": "Choose coherent or incoherent illumination using the arrow keys."
+      "illuminationHelp": "Choose coherent or incoherent illumination using the arrow keys.",
+      "irisDiameter": "Iris diameter {{diameter}} millimeters."
     }
   },
   "preferences": {

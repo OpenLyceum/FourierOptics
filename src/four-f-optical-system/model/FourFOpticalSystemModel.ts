@@ -4,13 +4,14 @@ import type { TModel } from "scenerystack/joist";
 import type { FourierOperations } from "../../common/fourier/FourierEngine.js";
 import { FourierScreenModel } from "../../common/fourier/FourierScreenModel.js";
 import { GridFields } from "../../common/fourier/GridFields.js";
-import { ComplexField } from "../../common/model/ComplexField.js";
+import type { ComplexField } from "../../common/model/ComplexField.js";
 import { rasterizeImagingObject } from "../../common/model/imagingObjects.js";
 import { rasterizeMask } from "../../common/model/masks.js";
 import {
   angularSpectrumTransfer,
   coherentCutoff,
   incoherentCutoff,
+  incoherentTransfer,
   magnification,
   spatialFrequencyStep,
 } from "../../common/model/opticalSystem.js";
@@ -83,7 +84,9 @@ export class FourFOpticalSystemModel extends FourierScreenModel implements TMode
   private intensity = new Float32Array(0);
   private lastRaster: { kind: (typeof SYSTEM_OBJECTS)[number]; field: ComplexField } | undefined;
   private cpuSpectrum: ComplexField | undefined;
-  private lastPupil: { key: string; aperture: Float32Array; phased: Float32Array; transfer?: Float32Array } | undefined;
+  private lastPupil:
+    | { key: string; aperture: Float32Array; propagation?: Float32Array; incoherent?: Float32Array }
+    | undefined;
   private readonly resettable = [
     this.objectProperty,
     ...this.cutoffInputs,
@@ -125,7 +128,7 @@ export class FourFOpticalSystemModel extends FourierScreenModel implements TMode
     const scale = Math.abs(this.magnificationProperty.value);
     const distance = this.defocusProperty.value;
     const wavelength = this.wavelengthProperty.value;
-    // f2 only changes the OTF when defocus changes the effective image-plane pitch.
+    // f2 only changes the transfer functions when defocus changes the effective image-plane pitch.
     const key = [
       this.size,
       this.pitchUm,
@@ -140,27 +143,30 @@ export class FourFOpticalSystemModel extends FourierScreenModel implements TMode
       if (radius === 0) {
         aperture.fill(0);
       }
-      if (distance === 0) {
-        this.lastPupil = { key, aperture, phased: aperture };
-      } else {
-        const transfer = angularSpectrumTransfer(this.size, this.pitchUm * scale, wavelength, distance);
-        const phased = new ComplexField(this.size, aperture);
-        phased.multiplyByMask(transfer);
-        this.lastPupil = { key, aperture, phased: phased.data, transfer };
-      }
+      this.lastPupil = { key, aperture };
     }
-    const { aperture, phased, transfer } = this.lastPupil;
+    const pupil = this.lastPupil;
+    const { aperture } = pupil;
     if (this.illuminationProperty.value === "coherent") {
       ops.filterAndInverse(this.spectrum, aperture, this.image, "4f");
-      if (transfer) {
-        ops.propagate(this.image, transfer, this.image);
+      if (distance !== 0) {
+        pupil.propagation ??= angularSpectrumTransfer(this.size, this.pitchUm * scale, wavelength, distance);
+        ops.propagate(this.image, pupil.propagation, this.image);
       }
       ops.camera(this.image, this.camera, scale);
     } else {
       if (this.intensity.length !== this.size ** 2) {
         this.intensity = new Float32Array(this.size ** 2);
       }
-      ops.imageThroughSystem(field.intensity(), phased, this.intensity, "4f", key);
+      pupil.incoherent ??= incoherentTransfer(
+        this.size,
+        this.pitchUm,
+        this.coherentCutoffProperty.value,
+        wavelength,
+        distance,
+        scale,
+      );
+      ops.filterIntensity(field.intensity(), pupil.incoherent, this.intensity, "4f");
       ops.camera(this.intensity, this.camera, scale);
     }
     return aperture;

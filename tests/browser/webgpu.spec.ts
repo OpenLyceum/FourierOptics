@@ -32,9 +32,9 @@ test("WebGPU matches the reference transform and 4f imaging", async ({ page }) =
     );
     const { rasterizeMask } =
       await load<typeof import("../../src/common/model/masks.js")>("/src/common/model/masks.ts");
-    const { angularSpectrumTransfer } = await load<typeof import("../../src/common/model/opticalSystem.js")>(
-      "/src/common/model/opticalSystem.ts",
-    );
+    const { angularSpectrumTransfer, incoherentTransfer } = await load<
+      typeof import("../../src/common/model/opticalSystem.js")
+    >("/src/common/model/opticalSystem.ts");
 
     const n = 256;
     const gpu = new WebGpuFourierEngine(n, context);
@@ -44,6 +44,7 @@ test("WebGPU matches the reference transform and 4f imaging", async ({ page }) =
     const pupil = rasterizeMask({ kind: "lowPass", radius: 11 }, n);
     pupil[2 * ((n / 2 + 1) * n + n / 2) + 1] = 0.35;
     const transfer = angularSpectrumTransfer(n, 10, 550, 2);
+    const incoherentFilter = incoherentTransfer(n, 10, 0.012, 550, 2, 0.7);
     const intensity = aperture.intensity();
 
     async function run(engine: typeof cpu | typeof gpu) {
@@ -58,7 +59,7 @@ test("WebGPU matches the reference transform and 4f imaging", async ({ page }) =
           ops.forward(aperture, spectrum);
           ops.filterAndInverse(spectrum, pupil, coherent, "4f");
           ops.propagate(coherent, transfer, propagated);
-          ops.imageThroughSystem(intensity, pupil, incoherent, "4f", "fixed pupil");
+          ops.filterIntensity(intensity, incoherentFilter, incoherent, "4f");
           ops.camera(propagated, minifiedCoherent, 0.3);
           ops.camera(incoherent, minifiedIncoherent, 0.2);
           ops.read(spectrum);
@@ -72,7 +73,7 @@ test("WebGPU matches the reference transform and 4f imaging", async ({ page }) =
           return { power, rgba };
         });
       await runFrame();
-      // The second frame exercises the OTF cache and reused staging allocation.
+      // The second frame exercises the reused buffers and staging allocation.
       const { rgba, power } = await runFrame();
       return { spectrum, coherent, propagated, incoherent, minifiedCoherent, minifiedIncoherent, rgba, power: power() };
     }

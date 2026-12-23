@@ -33,14 +33,23 @@ export function createGratingReadout(
   );
 }
 
+/** Explains how the contrasts were scaled. Empty when they are drawn as set. */
+export function createContrastNote(model: SpatialFrequenciesModel) {
+  return new DerivedProperty([model.contrastScaleProperty, strings.contrastNoteStringProperty], (scale, pattern) =>
+    scale < 1 ? StringUtils.fillIn(pattern, { scale: toFixed(scale, 2) }) : "",
+  );
+}
+
 export class SpatialFrequenciesScreenSummaryContent extends ScreenSummaryContent {
   public constructor(model: SpatialFrequenciesModel, readouts: readonly TReadOnlyProperty<string>[]) {
+    const contrastNote = createContrastNote(model);
     const detailsProperty = DerivedProperty.deriveAny(
       [
         ...readouts,
         ...model.gratings.map((grating) => grating.enabledProperty),
         model.barsProperty,
         model.sizeProperty,
+        contrastNote,
         a11y.currentDetailsStringProperty,
         a11y.barsDetailsStringProperty,
       ],
@@ -49,11 +58,12 @@ export class SpatialFrequenciesScreenSummaryContent extends ScreenSummaryContent
           return StringUtils.fillIn(a11y.barsDetailsStringProperty.value, { period: GRATING_PARAMETERS.barPeriod });
         }
         const active = readouts.filter((_, index) => model.gratings[index]?.enabledProperty.value);
-        return StringUtils.fillIn(a11y.currentDetailsStringProperty.value, {
+        const details = StringUtils.fillIn(a11y.currentDetailsStringProperty.value, {
           count: active.length,
           readouts: active.map((readout) => `${readout.value}.`).join(" "),
           limit: toFixed((model.frequencyStep * zoomCrop(L.spectrumBins, 1, model.size)) / 2, 3),
         });
+        return contrastNote.value ? `${details} ${contrastNote.value}` : details;
       },
     );
     const backend = backendDescription(model);
@@ -65,6 +75,7 @@ export class SpatialFrequenciesScreenSummaryContent extends ScreenSummaryContent
     });
     this.disposeEmitter.addListener(() => {
       detailsProperty.dispose();
+      contrastNote.dispose();
       backend.dispose();
     });
   }

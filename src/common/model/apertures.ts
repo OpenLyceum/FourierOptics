@@ -95,14 +95,29 @@ function insideAperture(spec: Exclude<ApertureSpec, { kind: "sinusoids" }>): (x:
   }
 }
 
+/**
+ * Factor applied to every contrast so a sum of gratings with a bias of one half transmits
+ * between 0 and 1, as a passive object must.
+ */
+export function contrastScale(contrasts: readonly number[]): number {
+  return (
+    1 /
+    Math.max(
+      1,
+      contrasts.reduce((sum, contrast) => sum + contrast, 0),
+    )
+  );
+}
+
 function rasterizeSinusoids(spec: Extract<ApertureSpec, { kind: "sinusoids" }>, field: ComplexField): void {
   if (spec.gratings.length > 3) {
     throw new RangeError("At most three sinusoidal gratings can be combined.");
   }
+  const scale = contrastScale(spec.gratings.map(({ contrast }) => contrast));
   const gratings = spec.gratings.map(({ period, angle, contrast, phase }) => ({
     xRate: (2 * Math.PI * Math.cos(angle)) / period,
     yRate: (2 * Math.PI * Math.sin(angle)) / period,
-    contrast,
+    contrast: scale * contrast,
     phase,
   }));
   const { size, data } = field;

@@ -1,10 +1,10 @@
-import { BooleanProperty, Multilink, NumberProperty } from "scenerystack/axon";
+import { BooleanProperty, DerivedProperty, Multilink, NumberProperty } from "scenerystack/axon";
 import { clamp, Range, roundSymmetric, Vector2 } from "scenerystack/dot";
 import type { TModel } from "scenerystack/joist";
 import type { FourierOperations } from "../../common/fourier/FourierEngine.js";
 import { FourierScreenModel } from "../../common/fourier/FourierScreenModel.js";
 import { GridFields } from "../../common/fourier/GridFields.js";
-import { rasterizeAperture } from "../../common/model/apertures.js";
+import { contrastScale, rasterizeAperture } from "../../common/model/apertures.js";
 import type { ComplexField } from "../../common/model/ComplexField.js";
 import { spatialFrequencyStep } from "../../common/model/opticalSystem.js";
 import { EXPOSURE_DB, GRATING_PARAMETERS } from "../../FourierOpticsConstants.js";
@@ -68,6 +68,17 @@ export class SpatialFrequenciesModel extends FourierScreenModel implements TMode
     return { order, amplitude: order % 2 === 0 ? 0 : 1 / order };
   });
 
+  /** Below 1 when the enabled contrasts add up to more than a passive object can show. */
+  public readonly contrastScaleProperty = DerivedProperty.deriveAny(
+    this.gratings.flatMap((grating) => [grating.enabledProperty, grating.contrastProperty]),
+    () =>
+      contrastScale(
+        this.gratings
+          .filter((grating) => grating.enabledProperty.value)
+          .map((grating) => grating.contrastProperty.value),
+      ),
+  );
+
   private readonly fieldInputs = [this.barsProperty, ...this.gratings.flatMap((grating) => grating.inputs)];
   private readonly inputLink = Multilink.lazyMultilinkAny(this.fieldInputs, () => this.inputsChangedEmitter.emit());
 
@@ -103,6 +114,23 @@ export class SpatialFrequenciesModel extends FourierScreenModel implements TMode
         PARAMETERS.angle.max,
       );
     }
+  }
+
+  /**
+   * Moves a peak by a frequency step. A step that would lengthen the period beyond its limit
+   * continues to the far side of the center, so small keyboard steps cannot get stuck there.
+   */
+  public moveFrequency(grating: Grating, delta: Vector2): void {
+    const start = this.getFrequency(grating);
+    let requested = start.plus(delta);
+    const limit = 1 / PARAMETERS.period.max;
+    if (requested.magnitude < limit && delta.magnitude > 0) {
+      const direction = delta.normalized();
+      const along = start.dot(direction);
+      const distance = -along + Math.sqrt(Math.max(0, along * along + limit * limit - start.magnitudeSquared));
+      requested = start.plus(direction.timesScalar(distance));
+    }
+    this.setFrequency(grating, requested);
   }
 
   private readonly fields = new GridFields("object", "spectrum");
@@ -141,6 +169,7 @@ export class SpatialFrequenciesModel extends FourierScreenModel implements TMode
 
   public override dispose(): void {
     this.inputLink.dispose();
+    this.contrastScaleProperty.dispose();
     for (const property of [...this.fieldInputs, this.selectedGratingProperty, this.exposureProperty]) {
       property.dispose();
     }

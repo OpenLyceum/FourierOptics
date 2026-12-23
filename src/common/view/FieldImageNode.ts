@@ -4,12 +4,16 @@ import Colors from "../../FourierOpticsColors.js";
 import { EXPOSURE_DB } from "../../FourierOpticsConstants.js";
 import type { FieldDisplayMode, FourierOperations } from "../fourier/FourierEngine.js";
 import type { ComplexField } from "../model/ComplexField.js";
+import { type ReductionMode, SampleCanvas } from "./SampleCanvas.js";
 import { encodeSrgb, wavelengthToLinearRgb } from "./spectralColor.js";
 
-/** Draws a centered crop (or the entire field) with optional display interpolation. */
+/**
+ * Draws a centered crop (or the entire field) with optional display interpolation. When the
+ * crop has more samples than the screen has pixels, spectra keep their peaks and object
+ * images average their light.
+ */
 export class FieldImageNode extends CanvasNode {
-  private readonly sampleCanvas = document.createElement("canvas");
-  private readonly sampleContext = this.sampleCanvas.getContext("2d");
+  private readonly samples: SampleCanvas;
   private imageData: ImageData | undefined;
   private readonly drawSize: number;
   private readonly smooth: boolean;
@@ -17,11 +21,11 @@ export class FieldImageNode extends CanvasNode {
   private wavelengthNm: number | undefined;
   private readonly tint: [number, number, number] = [1, 1, 1];
 
-  public constructor(drawSize: number, smooth = false) {
+  public constructor(drawSize: number, reduction: ReductionMode = "average", smooth = false) {
     super({ canvasBounds: new Bounds2(0, 0, drawSize, drawSize), pickable: false });
     this.drawSize = drawSize;
     this.smooth = smooth;
-    this.sampleCanvas.width = this.sampleCanvas.height = 0;
+    this.samples = new SampleCanvas(reduction);
   }
 
   public capture(
@@ -37,7 +41,7 @@ export class FieldImageNode extends CanvasNode {
     return () => {
       this.resize(crop);
       if (pixels) {
-        this.sampleContext?.putImageData(new ImageData(pixels, crop, crop), 0, 0);
+        this.samples.put(new ImageData(pixels, crop, crop), crop);
       } else {
         this.paintField(field, mode, exposure, tint);
       }
@@ -47,11 +51,11 @@ export class FieldImageNode extends CanvasNode {
 
   /** The input object already lives on the CPU, including when its transform runs on the GPU. */
   public paintObjectPhase(field: ComplexField, phaseLimit: number): void {
-    if (!this.sampleContext) {
+    this.resize(field.size);
+    this.imageData ??= this.samples.createImage(field.size);
+    if (!this.imageData) {
       return;
     }
-    this.resize(field.size);
-    this.imageData ??= this.sampleContext.createImageData(field.size, field.size);
     const pixels = this.imageData.data;
     const zero = Colors.zeroPhaseColorProperty.value;
     const negative = Colors.negativePhaseColorProperty.value;
@@ -66,14 +70,13 @@ export class FieldImageNode extends CanvasNode {
       pixels[pixel + 2] = zero.blue + amount * (endpoint.blue - zero.blue);
       pixels[pixel + 3] = 255;
     }
-    this.sampleContext.putImageData(this.imageData, 0, 0);
+    this.samples.put(this.imageData, field.size);
     this.invalidatePaint();
   }
 
   private resize(crop: number): void {
     if (this.cropSize !== crop) {
       this.cropSize = crop;
-      this.sampleCanvas.width = this.sampleCanvas.height = crop;
       this.imageData = undefined;
     }
   }
@@ -97,13 +100,13 @@ export class FieldImageNode extends CanvasNode {
     exposureDb: number,
     tint: readonly [number, number, number],
   ): void {
-    if (!this.sampleContext) {
-      return;
-    }
     const { size, data } = field;
     const crop = this.cropSize;
     const first = (size - crop) / 2;
-    this.imageData ??= this.sampleContext.createImageData(crop, crop);
+    this.imageData ??= this.samples.createImage(crop);
+    if (!this.imageData) {
+      return;
+    }
     const pixels = this.imageData.data;
     const [red, green, blue] = tint;
     let peak = 0;
@@ -133,22 +136,16 @@ export class FieldImageNode extends CanvasNode {
         pixel += 4;
       }
     }
-    this.sampleContext.putImageData(this.imageData, 0, 0);
+    this.samples.put(this.imageData, crop);
   }
 
   public override paintCanvas(context: CanvasRenderingContext2D): void {
-    context.save();
-    context.imageSmoothingEnabled = this.smooth;
-    if (this.cropSize > 0) {
-      context.drawImage(this.sampleCanvas, 0, 0, this.drawSize, this.drawSize);
-    }
-    context.restore();
+    this.samples.draw(context, this.drawSize, this.smooth);
   }
 
   public override dispose(): void {
     this.imageData = undefined;
-    this.sampleCanvas.width = 0;
-    this.sampleCanvas.height = 0;
+    this.samples.dispose();
     super.dispose();
   }
 }

@@ -53,11 +53,17 @@ Complex masks, phase swaps, camera resampling, peak reduction, and intensity, lo
 
 `FrameRecomputeScheduler` allows one pending submission per screen. Changes increment a revision and coalesce until the next available step. A completed frame's paint callback runs only if its revision is current. During a rebuild the previous painted image stays in place until the new backend finishes a frame. Backend or grid changes dispose the old engine and its buffers. The models replace sampled field sets on the next access at the new grid size. Painted masks keep their strokes in normalized frequency coordinates across grid changes.
 
-Automatic mode requests the default adapter and skips device creation when the adapter identifies itself as a fallback. Explicit GPU can use that adapter. Startup checks shader diagnostics and creates each pipeline before launch. Once an Automatic GPU screen completes eight submissions, the screen model tests their median elapsed time, including readback. Above 30 ms, a shared preference flag switches all screens in Automatic to the 256² CPU default even if a larger grid was requested. Explicit GPU bypasses that timing check. Device loss and runtime GPU errors also trigger CPU fallback. The badge shows the effective backend and resolution. A single dismissible notice explains the fallback for that session.
+Automatic mode requests the default adapter and skips device creation when the adapter identifies itself as a fallback. Explicit GPU can use that adapter. Startup checks shader diagnostics and creates each pipeline before launch. Once an Automatic GPU screen completes eight submissions, the screen model tests their median elapsed time, including readback. Above 30 ms, a shared preference flag switches all screens in Automatic to the 256² CPU default even if a larger grid was requested. Explicit GPU bypasses that timing check. Device loss and runtime GPU errors also trigger CPU fallback, and choosing a GPU backend again in Preferences requests a new device. The badge shows the effective backend and resolution. A single dismissible notice explains the fallback for that session.
 
-## Pupil cache
+## Layout and image scaling
 
-Both engines cache the normalized, centred OTF on their own grid. The first incoherent frame for a pupil zero-pads it to 2N per side, transforms it, squares the spectrum magnitude, transforms back, then extracts the centred lags and divides by zero lag. A closed pupil yields an all-zero OTF. The cache key covers grid size and pitch, iris diameter, wavelength, first focal length and defocus. Magnification enters the key when defocus changes the transfer function on the sampled pupil. Changes to the object or camera magnification at zero defocus can reuse the OTF.
+`layoutScreen()` centers each screen's content between the fallback notice and the badge, and repeats when either changes size. It shrinks content that does not fit. `tests/browser/cpu-fallback.spec.ts` checks the panels of every screen in each locale.
+
+`SampleCanvas` draws the sampled images. When a crop has more samples than the screen has pixels, spectra and masks keep the strongest sample in each pixel, so a one-bin peak cannot vanish. Object and camera images average their light.
+
+## Incoherent transfer function
+
+`incoherentTransfer()` in `opticalSystem.ts` evaluates the transfer function of a continuous circular pupil on the grid's bins, and `filterIntensity()` applies it in either engine. With defocus it tabulates the radial profile finely enough to follow its oscillations, then interpolates. The 4f model keeps the result until the grid, iris diameter, wavelength, first focal length or defocus changes. Magnification matters only when there is defocus.
 
 ## Spectrum zoom and measurement
 
@@ -73,7 +79,7 @@ Screens 3 and 4 offer ×1, ×2, ×4, ×8, ×16 and ×32 centred crops. Object an
 initial zoom. Adjustable masks start at a wider view to keep their handles in reach. The raster,
 overlays, iris outline and input coordinates share the same even-bin crop and half-pixel centring.
 The weak phase object uses a diverging palette centred on neutral grey at zero phase. Its legend
-spans ±0.2 rad, and the view colours the CPU-resident object raster on either backend.
+spans ±0.3 rad, and the view colours the CPU-resident object raster on either backend.
 
 `?timing` logs median completed-frame time after the first frame, including display conversion, GPU readback and canvas update. It uses up to 60 recent samples per screen, backend, grid and illumination mode. Spatial Filtering uses coherent illumination. The 4f screen supports both coherent and incoherent measurements.
 
@@ -82,16 +88,16 @@ spans ±0.2 rad, and the view colours the CPU-resident object raster on either b
 Each screen has a live `ScreenSummaryContent` and its own keyboard help built from
 `opticsKeyboardHelp()` (`OpticsKeyboardHelp.ts`). Draggable targets (frequency handles, mask and
 iris handles, the brush) use Scenery keyboard drag listeners via `OpticsDragHandle.ts`, and the
-brush stamp shares its key binding with the help dialog. Frequency handles announce their readout
-through an `Utterance`; filter changes, phase-contrast state and crossings of the finest bar
+brush stamp shares its key binding with the help dialog. Every target announces its new value
+at the end of a move, and the brush announces each stamp; filter changes, phase-contrast state and crossings of the finest bar
 cutoff queue contextual responses.
 
 ## Disposal and testing
 
-Each screen model extends `FourierScreenModel`, whose `dispose()` disposes the active `FourierEngine`, its derived `sizeProperty`, and the shared preference multilink. `tests/memory-leak.test.ts` checks disposal and garbage collection of `CpuFourierEngine`, `FieldImageNode`, `FrameRecomputeScheduler`, `FrequencyHandleNode`, all four screen models, and subtree cleanup for `LensSchematicNode`, `MaskEditorNode`, and the screen summaries. Because Vitest (`happy-dom`) cannot provide a `GPUDevice`, WebGPU parity and CPU fallback are exercised in Chromium via `npm run test:browser` (`playwright.browser.config.ts`, `tests/browser/webgpu.spec.ts`, `tests/browser/cpu-fallback.spec.ts`).
+Each screen model extends `FourierScreenModel`, whose `dispose()` disposes the active `FourierEngine`, its derived `sizeProperty`, and the shared preference multilink. `tests/memory-leak.test.ts` checks disposal and garbage collection of `CpuFourierEngine`, `FieldImageNode`, `SampleCanvas`, `FrameRecomputeScheduler`, `FrequencyHandleNode`, all four screen models, and subtree cleanup for `LensSchematicNode`, `MaskEditorNode`, and the screen summaries. Because Vitest (`happy-dom`) cannot provide a `GPUDevice`, WebGPU parity and CPU fallback are exercised in Chromium via `npm run test:browser` (`playwright.browser.config.ts`, `tests/browser/webgpu.spec.ts`, `tests/browser/cpu-fallback.spec.ts`).
 
-Unit tests mirror `src/`: the CPU engine and its OTF cache (`tests/common/fourier/cpu/`), backend
-selection and GPU demotion (`tests/common/fourier/`), FFT conventions and rasterization
+Unit tests mirror `src/`: the CPU engine (`tests/common/fourier/cpu/`), device recovery
+(`tests/common/fourier/gpu/`), backend selection and GPU demotion (`tests/common/fourier/`), FFT conventions and rasterization
 (`tests/common/model/`), the scheduler and spectrum zoom (`tests/common/view/`), and one model test
 per screen folder. Fuzz (`npm run test:fuzz:quick`) and the soak suites (`npm run test:soak`) run as
 in the rest of the fleet.

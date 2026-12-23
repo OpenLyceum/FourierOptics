@@ -1,4 +1,5 @@
 import { DerivedProperty } from "scenerystack/axon";
+import { toFixed } from "scenerystack/dot";
 import { StringUtils } from "scenerystack/phetcommon";
 import { ScreenSummaryContent } from "scenerystack/sim";
 import { backendDescription } from "../../common/view/backendStatus.js";
@@ -22,6 +23,7 @@ export class FourierTransformScreenSummaryContent extends ScreenSummaryContent {
         model.focalStepProperty,
         model.focalCropProperty,
         ...Object.values(model.dimensions),
+        model.gratingPeriodProperty,
         ...Object.values(apertures),
         ...Object.values(dimensions),
         a11y.currentDetailsStringProperty,
@@ -38,7 +40,10 @@ export class FourierTransformScreenSummaryContent extends ScreenSummaryContent {
         return StringUtils.fillIn(a11y.currentDetailsStringProperty.value, {
           aperture: apertures[`${kind}StringProperty`].value,
           dimensions: APERTURE_DIMENSIONS[kind]
-            .map((key) => `${dimensions[`${key}StringProperty`].value}, ${model.dimensions[key].value}.`)
+            .map(
+              (key) =>
+                `${dimensions[`${key}StringProperty`].value}, ${key === "period" ? toFixed(model.gratingPeriodProperty.value, 1) : model.dimensions[key].value}.`,
+            )
             .join(" "),
           wavelength: model.wavelengthProperty.value,
           focalLength: model.focalLengthProperty.value,

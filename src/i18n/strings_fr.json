@@ -12,7 +12,8 @@
     "sliderHelp": "Utilisez les flèches pour régler la valeur.",
     "checkboxHelp": "Appuyez sur Espace pour modifier ce réglage.",
     "comboHelp": "Ouvrez la liste et utilisez les flèches pour trouver une option.",
-    "resetHelp": "Rétablissez les réglages initiaux de cet écran."
+    "resetHelp": "Rétablissez les réglages initiaux de cet écran.",
+    "movable": "déplaçable"
   },
   "spatial": {
     "spectrum": "Spectre de Fourier · log |F|",
@@ -34,7 +35,8 @@
     "readout": "{{name}} · {{period}} échantillons ↔ {{frequency}} cycles/échantillon · {{angle}}°",
     "gridNote": "Chaque réseau est arrondi à un nombre entier de cycles sur la grille, de sorte qu’il occupe exactement une paire de cases de fréquence.",
     "harmonics": "Spectre du créneau · amplitudes harmoniques relatives",
-    "harmonicOrder": "Rang harmonique"
+    "harmonicOrder": "Rang harmonique",
+    "contrastNote": "La somme des contrastes dépasse 1 ; chacun est donc multiplié par {{scale}}."
   },
   "transform": {
     "aperture": "Ouverture",
@@ -62,7 +64,8 @@
     "fieldOfView": "Champ dans le plan focal (mm)",
     "fieldOfViewHelp": "Réglez la largeur affichée dans le plan focal. L’échantillonnage peut limiter la largeur disponible.",
     "fitPattern": "Cadrer la figure",
-    "fitPatternHelp": "Cadrez la figure de diffraction selon l’ouverture, la longueur d’onde et la distance focale actuelles."
+    "fitPatternHelp": "Cadrez la figure de diffraction selon l’ouverture, la longueur d’onde et la distance focale actuelles.",
+    "gratingPeriod": "Cycles entiers sur la grille · période {{period}} µm"
   },
   "apertures": {
     "slit": "Fente",
@@ -115,8 +118,8 @@
     "lowPass": "La suppression des hautes fréquences estompe les contours et les détails fins.",
     "highPass": "La suppression des basses fréquences fait ressortir les contours.",
     "bandPass": "Seule une bande intermédiaire de fréquences spatiales passe.",
-    "verticalSlit": "Une fente verticale transmet les ordres qui forment les lignes horizontales.",
-    "horizontalSlit": "Une fente horizontale transmet les ordres qui forment les lignes verticales.",
+    "verticalSlit": "La fente transmet les ordres qui forment des lignes perpendiculaires à celle-ci : horizontales pour une rotation de 0°.",
+    "horizontalSlit": "La fente transmet les ordres qui forment des lignes perpendiculaires à celle-ci : verticales pour une rotation de 0°.",
     "dcBlock": "Le blocage de la seule case centrale supprime le champ moyen et produit une image sur fond noir.",
     "phaseDot": "Un déphasage de +π/2 appliqué à la seule case centrale convertit les variations de phase en contraste d’intensité.",
     "painted": "La peinture bloque la lumière. L’effacer permet à la lumière de passer à nouveau."
@@ -196,7 +199,7 @@
       "slitAngle": "Poignée de l’angle de la fente",
       "dragHelp": "Déplacez avec les flèches. Maintenez Maj pour un déplacement plus précis.",
       "brush": "Curseur du pinceau du masque de Fourier",
-      "brushHelp": "Déplacez avec les flèches. Appuyez sur Espace ou Entrée pour peindre ou effacer à la position du curseur.",
+      "brushHelp": "Déplacez avec les flèches. Appuyez sur Espace ou Entrée pour peindre ou effacer à la position du curseur. Les positions se comptent vers la droite et vers le bas à partir du centre.",
       "stamp": "Peindre ou effacer à la position du curseur",
       "filterChanged": "Filtre {{filter}} sélectionné. {{effect}}",
       "phaseContrastOn": "Contraste de phase activé. Le point de phase décale l’ordre zéro de plus pi sur deux radians.",
@@ -204,7 +207,10 @@
       "radialCutoff": "Rayon du masque de {{radius}} cases.",
       "bandCutoff": "Le masque laisse passer les rayons de {{inner}} à {{outer}} cases.",
       "slitCutoff": "Largeur de fente de {{width}} cases. Sa normale est à {{angle}} degrés.",
-      "handleList": "Déplacer le rayon extérieur, le rayon intérieur, la largeur ou l’angle de la fente, ou le curseur du pinceau"
+      "handleList": "Déplacer le rayon extérieur, le rayon intérieur, la largeur ou l’angle de la fente, ou le curseur du pinceau",
+      "brushMoved": "Pinceau en {{x}}, {{y}} cases.",
+      "brushPainted": "Peint en {{x}}, {{y}} cases.",
+      "brushErased": "Effacé en {{x}}, {{y}} cases."
     },
     "fourFOpticalSystem": {
       "screenSummary": {
@@ -217,7 +223,8 @@
       "irisHelp": "Déplacez vers le haut pour ouvrir l’iris ou vers le bas pour le fermer. Maintenez Maj pour un déplacement plus précis.",
       "finestPassed": "Le groupe de bandes le plus fin se trouve dans la bande passante optique.",
       "finestBlocked": "Le groupe de bandes le plus fin dépasse la fréquence de coupure optique.",
-      "illuminationHelp": "Choisissez un éclairage cohérent ou incohérent avec les flèches."
+      "illuminationHelp": "Choisissez un éclairage cohérent ou incohérent avec les flèches.",
+      "irisDiameter": "Diamètre de l’iris : {{diameter}} millimètres."
     }
   },
   "preferences": {

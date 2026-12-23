@@ -84,6 +84,48 @@ describe("SpatialFrequenciesModel", () => {
     model.dispose();
   });
 
+  it("keeps the transmission of combined gratings between 0 and 1", () => {
+    const model = new SpatialFrequenciesModel();
+    expect(model.contrastScaleProperty.value).toBe(1);
+    for (const grating of model.gratings) {
+      grating.enabledProperty.value = true;
+    }
+    expect(model.contrastScaleProperty.value).toBeCloseTo(1 / 1.25, 9);
+    for (const grating of model.gratings) {
+      grating.contrastProperty.value = 1;
+    }
+    expect(model.contrastScaleProperty.value).toBeCloseTo(1 / 3, 9);
+    model.recompute();
+    let low = Infinity;
+    let high = -Infinity;
+    for (let i = 0; i < model.object.data.length; i += 2) {
+      low = Math.min(low, model.object.data[i] ?? 0);
+      high = Math.max(high, model.object.data[i] ?? 0);
+    }
+    expect(low).toBeGreaterThan(-1e-6);
+    expect(high).toBeCloseTo(1, 5);
+    model.dispose();
+  });
+
+  it.each([3.2, 0.64])("steps a peak by %d bins through the center and out the other side", (bins) => {
+    const model = new SpatialFrequenciesModel();
+    const grating = model.gratings[0];
+    if (!grating) {
+      throw new Error("Expected a grating.");
+    }
+    const left = new Vector2(-bins * model.frequencyStep, 0);
+    const start = model.getFrequency(grating).x;
+    for (let press = 0; press < 80; press++) {
+      model.moveFrequency(grating, left);
+    }
+    expect(model.getFrequency(grating).x).toBeLessThan(-start);
+    for (let press = 0; press < 160; press++) {
+      model.moveFrequency(grating, left.negated());
+    }
+    expect(model.getFrequency(grating).x).toBeGreaterThan(start);
+    model.dispose();
+  });
+
   it("describes odd square-wave harmonics and coalesces edits between frames", () => {
     const model = new SpatialFrequenciesModel();
     let recomputes = 0;

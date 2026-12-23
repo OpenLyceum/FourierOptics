@@ -3,6 +3,7 @@ import { Shape } from "scenerystack/kite";
 import type { ModelViewTransform2 } from "scenerystack/phetcommon";
 import { Circle, InteractiveHighlighting, Node, RichDragListener, type TPaint } from "scenerystack/scenery";
 import { Utterance } from "scenerystack/utterance-queue";
+import { DRAGGABLE_OPTIONS } from "../../common/view/draggableOptions.js";
 import Colors from "../../FourierOpticsColors.js";
 import { OPTICS_LAYOUT as L } from "../../FourierOpticsConstants.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -22,12 +23,10 @@ export class FrequencyHandleNode extends Node {
     const a11y = StringManager.getInstance().getSpatialFrequenciesA11yStrings();
     const nameProperty = new PatternStringProperty(a11y.handleStringProperty, { readout: readoutProperty });
     const target = new (InteractiveHighlighting(Circle))(L.handleRadius, {
+      ...DRAGGABLE_OPTIONS,
       fill: color,
       stroke: Colors.plotBackgroundColorProperty,
       lineWidth: L.plotStroke,
-      tagName: "div",
-      ariaRole: "button",
-      focusable: true,
       focusHighlight: Shape.circle(0, 0, L.hitRadius),
       cursor: "grab",
       accessibleName: nameProperty,
@@ -55,7 +54,7 @@ export class FrequencyHandleNode extends Node {
       keyboardDragListenerOptions: {
         dragDelta: L.handleStep,
         shiftDragDelta: L.fineHandleStep,
-        drag: (_event, listener) => model.setFrequency(grating, model.getFrequency(grating).plus(listener.modelDelta)),
+        drag: (_event, listener) => model.moveFrequency(grating, listener.modelDelta),
       },
     });
     target.addInputListener(dragListener);

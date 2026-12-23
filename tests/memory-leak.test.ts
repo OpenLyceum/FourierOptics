@@ -19,6 +19,7 @@ import { FieldImageNode } from "../src/common/view/FieldImageNode.js";
 import { FrameRecomputeScheduler } from "../src/common/view/FrameRecomputeScheduler.js";
 import { LensSchematicNode } from "../src/common/view/LensSchematicNode.js";
 import { MaskEditorNode } from "../src/common/view/MaskEditorNode.js";
+import { SampleCanvas } from "../src/common/view/SampleCanvas.js";
 import Colors from "../src/FourierOpticsColors.js";
 import { FourFOpticalSystemModel } from "../src/four-f-optical-system/model/FourFOpticalSystemModel.js";
 import { FourFOpticalSystemScreenSummaryContent } from "../src/four-f-optical-system/view/FourFOpticalSystemScreenSummaryContent.js";
@@ -58,7 +59,7 @@ describeDisposalLeaks([
       const size = 64;
       const engine = new CpuFourierEngine(size);
       const intensity = new Float32Array(size * size);
-      engine.imageThroughSystem(intensity, rasterizeMask({ kind: "open" }, size), intensity);
+      engine.filterIntensity(intensity, rasterizeMask({ kind: "open" }, size), intensity);
       return engine;
     },
   },
@@ -76,6 +77,19 @@ describeDisposalLeaks([
         image.paintCanvas(context);
       }
       return image;
+    },
+  },
+  {
+    name: "SampleCanvas",
+    create: () => {
+      const canvas = new SampleCanvas("peak");
+      const image = canvas.createImage(16);
+      const context = document.createElement("canvas").getContext("2d");
+      if (image && context) {
+        canvas.put(image, 16);
+        canvas.draw(context, 8);
+      }
+      return canvas;
     },
   },
   {
@@ -174,6 +188,7 @@ it("releases phase 3 editor, diagram and summary subscriptions with live models"
           slitWidthProperty: filtering.slitWidthProperty,
           slitAngleProperty: filtering.slitAngleProperty,
           brushRadiusProperty: filtering.brushRadiusProperty,
+          eraseProperty: filtering.eraseProperty,
           getMask: () => filtering.getMask(),
           paint: (point, previous) => filtering.paint(point.x, point.y, previous.x, previous.y),
         });
@@ -188,6 +203,7 @@ it("releases phase 3 editor, diagram and summary subscriptions with live models"
           distances: [labels.f1SymbolStringProperty, labels.f2SymbolStringProperty],
           irisName: optics.irisStringProperty,
           irisHelp: optics.irisHelpStringProperty,
+          irisReadout: () => "",
         });
         diagram.disposeSubtree();
         new SpatialFilteringScreenSummaryContent(filtering).disposeSubtree();

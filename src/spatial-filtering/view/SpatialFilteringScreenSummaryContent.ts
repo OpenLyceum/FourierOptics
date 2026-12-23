@@ -3,6 +3,7 @@ import { toFixed } from "scenerystack/dot";
 import { StringUtils } from "scenerystack/phetcommon";
 import { ScreenSummaryContent } from "scenerystack/sim";
 import { backendDescription } from "../../common/view/backendStatus.js";
+import { describeMask } from "../../common/view/MaskEditorNode.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import type { SpatialFilteringModel } from "../model/SpatialFilteringModel.js";
 
@@ -32,27 +33,12 @@ export class SpatialFilteringScreenSummaryContent extends ScreenSummaryContent {
       ],
       () => {
         const filter = model.filterProperty.value;
-        const mask = model.getMask();
-        let cutoff = "";
-        if (mask.kind === "bandPass") {
-          cutoff = StringUtils.fillIn(a11y.bandCutoffStringProperty.value, {
-            inner: toFixed(mask.inner, 1),
-            outer: toFixed(mask.outer, 1),
-          });
-        } else if (mask.kind === "slit") {
-          cutoff = StringUtils.fillIn(a11y.slitCutoffStringProperty.value, {
-            width: toFixed(mask.width, 1),
-            angle: toFixed((mask.angle * 180) / Math.PI, 1),
-          });
-        } else if (mask.kind === "lowPass" || mask.kind === "highPass") {
-          cutoff = StringUtils.fillIn(a11y.radialCutoffStringProperty.value, { radius: toFixed(mask.radius, 1) });
-        }
         return StringUtils.fillIn(a11y.currentDetailsStringProperty.value, {
           object: objects[`${model.objectProperty.value}StringProperty`].value,
           filter: filters[`${filter}StringProperty`].value,
           power: toFixed(100 * model.transmittedProperty.value, 1),
           effect: captions[`${filter}StringProperty`].value,
-          cutoff,
+          cutoff: describeMask(model.getMask()),
         });
       },
     );

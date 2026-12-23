@@ -23,6 +23,7 @@ type FourFDiagram = {
   distances: readonly TReadOnlyProperty<string>[];
   irisName: TReadOnlyProperty<string>;
   irisHelp: TReadOnlyProperty<string>;
+  irisReadout: () => string;
 };
 
 /** Side view of the planes. Each lens adds one focal plane and a labeled distance. */
@@ -130,6 +131,7 @@ export class LensSchematicNode extends Node {
         const diameter = clamp(-point.y, iris.range.min, iris.range.max);
         iris.value = roundSymmetric(diameter * 100) / 100;
       },
+      diagram.irisReadout,
     );
     this.children = [axisPath, idealPlane, geometry, labelLeader, ...labels, ...distanceLabels, handle];
     this.pickable = null;

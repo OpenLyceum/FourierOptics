@@ -32,10 +32,8 @@ export class WebGpuFourierEngine implements FourierEngine {
   private readonly context: GpuContext;
   private readonly buffers = new Set<GPUBuffer>();
   private readonly pool = new Map<string, GPUBuffer[]>();
-  private readonly twiddles = new Map<number, GPUBuffer>();
+  private twiddles: GPUBuffer | undefined;
   private staging: GPUBuffer | undefined;
-  private otf: GPUBuffer | undefined;
-  private pupilKey: string | undefined;
   private active = false;
   private disposed = false;
 
@@ -69,15 +67,7 @@ export class WebGpuFourierEngine implements FourierEngine {
           pool[index] = buffer;
           return buffer;
         },
-        (n) => this.getTwiddles(n),
-        (key, build) => {
-          this.otf ??= this.allocate(SAMPLE_BYTES * this.size ** 2, STORAGE());
-          if (key === undefined || key !== this.pupilKey) {
-            build(this.otf);
-            this.pupilKey = key;
-          }
-          return this.otf;
-        },
+        () => this.getTwiddles(),
       );
       const result = encode(frame);
       frame.finish();
@@ -106,7 +96,6 @@ export class WebGpuFourierEngine implements FourierEngine {
       }
       return result;
     } catch (error) {
-      this.pupilKey = undefined;
       if (!this.disposed) {
         demoteGpuContext(this.context);
       }
@@ -122,11 +111,11 @@ export class WebGpuFourierEngine implements FourierEngine {
     return buffer;
   }
 
-  private getTwiddles(n: number): GPUBuffer {
-    const existing = this.twiddles.get(n);
-    if (existing) {
-      return existing;
+  private getTwiddles(): GPUBuffer {
+    if (this.twiddles) {
+      return this.twiddles;
     }
+    const n = this.size;
     const twiddle = new Float32Array(n);
     for (let k = 0; k < n / 2; k++) {
       const angle = (-2 * Math.PI * k) / n;
@@ -135,7 +124,7 @@ export class WebGpuFourierEngine implements FourierEngine {
     }
     const buffer = this.allocate(twiddle.byteLength, STORAGE());
     this.context.device.queue.writeBuffer(buffer, 0, twiddle);
-    this.twiddles.set(n, buffer);
+    this.twiddles = buffer;
     return buffer;
   }
 
@@ -146,8 +135,7 @@ export class WebGpuFourierEngine implements FourierEngine {
     }
     this.buffers.clear();
     this.pool.clear();
-    this.twiddles.clear();
-    this.staging = this.otf = undefined;
+    this.twiddles = this.staging = undefined;
   }
 }
 
@@ -157,12 +145,11 @@ class GpuFrame implements FourierOperations {
   private readonly context: GpuContext;
   private readonly size: number;
   private readonly getBuffer: (bytes: number, usage: GPUBufferUsageFlags) => GPUBuffer;
-  private readonly twiddles: (size: number) => GPUBuffer;
-  private readonly cachedOtf: (key: string | undefined, build: (out: GPUBuffer) => void) => GPUBuffer;
+  private readonly twiddles: () => GPUBuffer;
   private readonly pass: GPUComputePassEncoder;
   private readonly fields = new Map<ComplexField, GPUBuffer>();
   private readonly intensities = new Map<Float32Array, GPUBuffer>();
-  private readonly scratch = new Map<number, readonly [GPUBuffer, GPUBuffer]>();
+  private scratch: readonly [GPUBuffer, GPUBuffer] | undefined;
   private readonly readbacks: Readback[] = [];
   private readonly dummy: GPUBuffer;
   private readonly dummyPeak: GPUBuffer;
@@ -171,14 +158,12 @@ class GpuFrame implements FourierOperations {
     context: GpuContext,
     size: number,
     getBuffer: (bytes: number, usage: GPUBufferUsageFlags) => GPUBuffer,
-    twiddles: (size: number) => GPUBuffer,
-    cachedOtf: (key: string | undefined, build: (out: GPUBuffer) => void) => GPUBuffer,
+    twiddles: () => GPUBuffer,
   ) {
     this.context = context;
     this.size = size;
     this.getBuffer = getBuffer;
     this.twiddles = twiddles;
-    this.cachedOtf = cachedOtf;
     this.encoder = context.device.createCommandEncoder();
     this.pass = this.encoder.beginComputePass();
     this.dummy = getBuffer(SAMPLE_BYTES, STORAGE());
@@ -186,7 +171,7 @@ class GpuFrame implements FourierOperations {
   }
 
   public forward(input: ComplexField, output: ComplexField): void {
-    this.put(output, this.transform(this.get(input), this.size, true, false));
+    this.put(output, this.transform(this.get(input), false));
   }
 
   public filterAndInverse(
@@ -201,47 +186,37 @@ class GpuFrame implements FourierOperations {
 
   public propagate(input: ComplexField, transfer: Float32Array, output: ComplexField): void {
     this.checkComplexSamples(transfer);
-    const spectrum = this.transform(this.get(input), this.size, true, false);
+    const spectrum = this.transform(this.get(input), false);
     this.put(output, this.image(this.applyMask(spectrum, this.upload(transfer)), "ideal"));
   }
 
-  public imageThroughSystem(
+  public filterIntensity(
     input: Float32Array,
-    pupil: Float32Array,
+    transfer: Float32Array,
     output: Float32Array,
     mode: ImagingMode = "4f",
-    key?: string,
   ): void {
     const n = this.size;
-    this.checkComplexSamples(pupil);
+    this.checkComplexSamples(transfer);
     if (input.length !== n * n || output.length !== n * n) {
       throw new RangeError("Intensities must have one real value per grid sample.");
     }
-    const otf = this.cachedOtf(key, (out) => {
-      const m = 2 * n;
-      const padded = this.fieldBuffer(m);
-      this.run("field", this.upload(pupil), padded, [m, 0, 2]);
-      const transform = this.transform(padded, m, false, false);
-      this.run("field", transform, padded, [m, 0, 3]);
-      const correlation = this.transform(padded, m, false, true);
-      this.run("field", correlation, out, [n, 0, 7]);
-    });
     const expanded = this.fieldBuffer();
-    this.run("field", this.upload(input), expanded, [n, 0, 4]);
-    const spectrum = this.transform(expanded, n, true, false);
-    this.intensities.set(output, this.image(this.applyMask(spectrum, otf), mode));
+    this.run("field", this.upload(input), expanded, [n, 0, 2]);
+    const spectrum = this.transform(expanded, false);
+    this.intensities.set(output, this.image(this.applyMask(spectrum, this.upload(transfer)), mode));
   }
 
   public swapPhase(amplitude: ComplexField, phase: ComplexField, output: ComplexField): void {
     const mixed = this.fieldBuffer();
-    this.run("field", this.get(amplitude), mixed, [this.size, 0, 5], this.get(phase));
+    this.run("field", this.get(amplitude), mixed, [this.size, 0, 3], this.get(phase));
     this.put(output, this.image(mixed, "ideal"));
   }
 
   public camera(image: ComplexField | Float32Array, output: ComplexField, scale: number): void {
     const source = image instanceof ComplexField ? this.get(image) : this.intensityBuffer(image);
     const result = this.fieldBuffer();
-    this.run("field", source, result, [this.size, 0, 6, Number(!(image instanceof ComplexField)), scale]);
+    this.run("field", source, result, [this.size, 0, 4, Number(!(image instanceof ComplexField)), scale]);
     this.put(output, result);
   }
 
@@ -251,7 +226,7 @@ class GpuFrame implements FourierOperations {
 
   public readIntensity(intensity: Float32Array): void {
     const packed = this.getBuffer(intensity.byteLength, STORAGE());
-    this.run("field", this.intensityBuffer(intensity), packed, [this.size, 0, 8]);
+    this.run("field", this.intensityBuffer(intensity), packed, [this.size, 0, 5]);
     this.addReadback(
       packed,
       new Uint8Array(intensity.buffer as ArrayBuffer, intensity.byteOffset, intensity.byteLength),
@@ -329,24 +304,17 @@ class GpuFrame implements FourierOperations {
   }
 
   private image(source: GPUBuffer, mode: ImagingMode): GPUBuffer {
-    return this.transform(source, this.size, true, mode === "ideal", true);
+    return this.transform(source, mode === "ideal", true);
   }
 
-  private transform(source: GPUBuffer, n: number, centred: boolean, inverse: boolean, normalize = inverse): GPUBuffer {
-    let scratch = this.scratch.get(n);
-    if (!scratch) {
-      scratch = [this.fieldBuffer(n), this.fieldBuffer(n)];
-      this.scratch.set(n, scratch);
-    }
-    const [first, second] = scratch;
-    let input = source;
-    let output = first;
-    if (centred) {
-      this.run("field", input, first, [n, 0, 0, 1, 1]);
-      input = first;
-      output = second;
-    }
-    const twiddle = this.twiddles(n);
+  private transform(source: GPUBuffer, inverse: boolean, normalize = inverse): GPUBuffer {
+    const n = this.size;
+    this.scratch ??= [this.fieldBuffer(), this.fieldBuffer()];
+    const [first, second] = this.scratch;
+    this.run("field", source, first, [n, 0, 0, 0, 1]);
+    let input = first;
+    let output = second;
+    const twiddle = this.twiddles();
     for (const axis of [0, 1]) {
       for (let stride = 1; stride < n; stride *= 2) {
         this.run(
@@ -363,12 +331,8 @@ class GpuFrame implements FourierOperations {
         output = output === first ? second : first;
       }
     }
-    if (!centred) {
-      // The autocorrelation is divided by its DC sample, cancelling raw inverse scaling.
-      return input;
-    }
-    const result = this.fieldBuffer(n);
-    this.run("field", input, result, [n, 0, 0, 1, normalize ? 1 / n ** 2 : 1]);
+    const result = this.fieldBuffer();
+    this.run("field", input, result, [n, 0, 0, 0, normalize ? 1 / n ** 2 : 1]);
     return result;
   }
 
@@ -398,8 +362,8 @@ class GpuFrame implements FourierOperations {
     this.pass.dispatchWorkgroups(Math.ceil(columns / LANES), rows);
   }
 
-  private fieldBuffer(n = this.size): GPUBuffer {
-    return this.getBuffer(SAMPLE_BYTES * n ** 2, STORAGE());
+  private fieldBuffer(): GPUBuffer {
+    return this.getBuffer(SAMPLE_BYTES * this.size ** 2, STORAGE());
   }
 
   private checkComplexSamples(samples: Float32Array): void {
