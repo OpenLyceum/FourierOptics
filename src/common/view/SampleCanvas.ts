@@ -14,6 +14,7 @@ const linearLight = Float32Array.from({ length: 256 }, (_, byte) => {
 /**
  * Shrinks a square RGBA image from `size` to `target` pixels per side. Every source sample
  * contributes, so a peak one sample wide cannot fall between output pixels.
+ * @internal Exported for unit tests; not part of the application API.
  */
 export function reducePixels(
   source: Uint8ClampedArray,
